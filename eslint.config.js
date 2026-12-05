@@ -6,7 +6,8 @@ import tseslint from 'typescript-eslint'
 import { defineConfig, globalIgnores } from 'eslint/config'
 
 export default defineConfig([
-  globalIgnores(['dist']),
+  // video-build holds encrypted HLS segments (*.ts = MPEG-TS, not TypeScript)
+  globalIgnores(['dist', 'video-build']),
   {
     files: ['**/*.{ts,tsx}'],
     extends: [

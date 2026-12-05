@@ -1,0 +1,200 @@
+/* Popup player for the encrypted demo video.
+   Sits above the sidebar (z-index 1000) and below the toast (10000). */
+
+.demo-modal-backdrop {
+    position: fixed;
+    inset: 0;
+    z-index: 2000;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 24px;
+    background: rgba(0, 0, 0, 0.7);
+    backdrop-filter: blur(6px);
+    -webkit-backdrop-filter: blur(6px);
+    box-sizing: border-box;
+}
+
+.demo-modal-panel {
+    /* Width also follows the screen HEIGHT so the 16:9 video is never squashed
+       (phones in landscape, short laptop windows).
+       130px = backdrop padding 48 + panel padding 36 + gap 14 + header 30 + border 2;
+       +38px = panel padding 36 + border 2. */
+    width: min(960px, 100%, calc((100vh - 130px) * 16 / 9 + 38px));
+    width: min(960px, 100%, calc((100dvh - 130px) * 16 / 9 + 38px));
+    max-height: 100%;
+    display: flex;
+    flex-direction: column;
+    gap: 14px;
+    padding: 18px;
+    background: rgba(15, 15, 25, 0.85);
+    backdrop-filter: blur(24px);
+    -webkit-backdrop-filter: blur(24px);
+    border: 1px solid rgba(255, 255, 255, 0.08);
+    border-radius: 16px;
+    box-shadow: 0 20px 60px rgba(0, 0, 0, 0.55), 0 0 80px rgba(114, 31, 129, 0.25);
+    box-sizing: border-box;
+}
+
+.demo-modal-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+}
+
+.demo-modal-title {
+    margin: 0;
+    color: #fff;
+    font-size: 16px;
+    font-weight: 600;
+    line-height: 1.35;
+    letter-spacing: 2px;
+    text-align: left;
+    text-transform: uppercase;
+}
+
+.demo-modal-close {
+    flex-shrink: 0;
+    background: none;
+    border: none;
+    padding: 4px;
+    color: rgba(255, 255, 255, 0.55);
+    cursor: pointer;
+    transition: color 0.2s;
+}
+
+.demo-modal-close svg {
+    display: block; /* no inline baseline gap: keeps the header height exact */
+}
+
+.demo-modal-close:hover,
+.demo-modal-close:focus-visible {
+    color: #fff;
+}
+
+.demo-video-frame {
+    position: relative;
+    width: 100%;
+    aspect-ratio: 16 / 9;
+    border-radius: 12px;
+    overflow: hidden;
+    background: #000;
+}
+
+.demo-video {
+    display: block;
+    width: 100%;
+    height: 100%;
+    object-fit: contain;
+    background: #000;
+}
+
+.demo-video-overlay {
+    position: absolute;
+    inset: 0;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 14px;
+    background: rgba(10, 6, 25, 0.55);
+    color: rgba(255, 255, 255, 0.85);
+    text-align: center;
+    padding: 16px;
+}
+
+.demo-overlay-text {
+    font-size: 14px;
+    letter-spacing: 0.5px;
+}
+
+.demo-spinner {
+    width: 40px;
+    height: 40px;
+    border-radius: 50%;
+    border: 3px solid rgba(255, 255, 255, 0.15);
+    border-top-color: #ae1d86;
+    border-right-color: #594aad;
+    animation: demo-spin 0.9s linear infinite;
+}
+
+@keyframes demo-spin {
+    to {
+        transform: rotate(360deg);
+    }
+}
+
+.demo-retry-btn {
+    font-family: inherit;
+    font-size: 14px;
+    font-weight: 500;
+    color: #fff;
+    padding: 10px 22px;
+    border-radius: 999px;
+    border: 1px solid rgba(146, 78, 155, 0.45);
+    background: linear-gradient(135deg, rgba(70, 70, 164, 0.3), rgba(146, 78, 155, 0.3));
+    cursor: pointer;
+    transition: background 0.2s, border-color 0.2s;
+}
+
+.demo-retry-btn:hover {
+    background: linear-gradient(135deg, rgba(70, 70, 164, 0.45), rgba(146, 78, 155, 0.45));
+    border-color: rgba(146, 78, 155, 0.7);
+}
+
+@media (max-width: 600px) {
+    .demo-modal-backdrop {
+        padding: 12px;
+    }
+
+    .demo-modal-panel {
+        padding: 12px;
+        gap: 10px;
+        border-radius: 14px;
+    }
+
+    .demo-modal-title {
+        font-size: 13px;
+        letter-spacing: 1px;
+    }
+
+    .demo-video-frame {
+        border-radius: 10px;
+    }
+}
+
+/* Short screens (phones in landscape): tighter chrome, bigger video.
+   72px = backdrop padding 16 + panel padding 20 + gap 8 + header 26 + border 2. */
+@media (max-height: 500px) {
+    .demo-modal-backdrop {
+        padding: 8px;
+    }
+
+    .demo-modal-panel {
+        width: min(960px, 100%, calc((100vh - 72px) * 16 / 9 + 26px));
+        width: min(960px, 100%, calc((100dvh - 72px) * 16 / 9 + 26px));
+        padding: 10px 12px;
+        gap: 8px;
+        border-radius: 12px;
+    }
+
+    .demo-modal-title {
+        font-size: 12px;
+        letter-spacing: 1px;
+    }
+
+    .demo-modal-close {
+        padding: 2px;
+    }
+
+    .demo-video-frame {
+        border-radius: 8px;
+    }
+}
+
+@media (prefers-reduced-motion: reduce) {
+    .demo-spinner {
+        animation-duration: 2s;
+    }
+}

@@ -10,28 +10,25 @@ interface IntroAnimationProps {
 
 const IntroAnimation = ({ onComplete, moveToHeader }: IntroAnimationProps) => {
     // Check session flags ONCE on mount
-    const hasSeenIntro = useRef(!!sessionStorage.getItem('social_impression_intro_shown')).current;
-    const hasSeenContent = useRef(!!sessionStorage.getItem('social_impression_content_shown')).current;
+    const [hasSeenIntro] = useState(() => !!sessionStorage.getItem('social_impression_intro_shown'));
+    const [hasSeenContent] = useState(() => !!sessionStorage.getItem('social_impression_content_shown'));
 
     // Determine initial step
-    const getInitialStep = () => {
+    const [step, setStep] = useState(() => {
         if (hasSeenContent) return 4; // Already seen everything -> header mode
         if (hasSeenIntro) return 3;   // Seen intro, at splash phase
         return 0;                      // Fresh start
-    };
-
-    const [step, setStep] = useState(getInitialStep);
+    });
     const hasCalledComplete = useRef(false);
 
-    // Handle prop-driven move to header
+    // Prop-driven move to header: header mode is derived, not copied into state
+    const currentStep = moveToHeader ? 4 : step;
+
     useEffect(() => {
-        if (moveToHeader && step !== 4) {
-            if (!hasSeenIntro) {
-                sessionStorage.setItem('social_impression_intro_shown', 'true');
-            }
-            setStep(4);
+        if (moveToHeader && !hasSeenIntro) {
+            sessionStorage.setItem('social_impression_intro_shown', 'true');
         }
-    }, [moveToHeader, step, hasSeenIntro]);
+    }, [moveToHeader, hasSeenIntro]);
 
     // Run animation sequence ONLY if starting fresh (step 0)
     useEffect(() => {
@@ -65,7 +62,7 @@ const IntroAnimation = ({ onComplete, moveToHeader }: IntroAnimationProps) => {
         // eslint-disable-next-line react-hooks/exhaustive-deps
     }, []);
 
-    const isHeaderMode = step >= 3;
+    const isHeaderMode = currentStep >= 3;
 
     return (
         <motion.div
@@ -96,9 +93,9 @@ const IntroAnimation = ({ onComplete, moveToHeader }: IntroAnimationProps) => {
                     className="intro-logo"
                     initial={{ opacity: 0, scale: 0.9, filter: 'blur(10px)' }}
                     animate={{
-                        opacity: step >= 1 ? 1 : 0,
-                        scale: step >= 1 ? 1 : 0.9,
-                        filter: step >= 1 ? 'blur(0px)' : 'blur(10px)'
+                        opacity: currentStep >= 1 ? 1 : 0,
+                        scale: currentStep >= 1 ? 1 : 0.9,
+                        filter: currentStep >= 1 ? 'blur(0px)' : 'blur(10px)'
                     }}
                     transition={{ duration: 1.5, ease: 'easeOut' }}
                 />
@@ -106,7 +103,7 @@ const IntroAnimation = ({ onComplete, moveToHeader }: IntroAnimationProps) => {
                 <motion.div
                     className="intro-text"
                     initial={{ width: 0, opacity: 0 }}
-                    animate={step >= 2 ? { width: 'auto', opacity: 1 } : { width: 0, opacity: 0 }}
+                    animate={currentStep >= 2 ? { width: 'auto', opacity: 1 } : { width: 0, opacity: 0 }}
                     transition={{ duration: 1.2, ease: [0.22, 1, 0.36, 1] }}
                 >
                     <h1 className="brand-name">

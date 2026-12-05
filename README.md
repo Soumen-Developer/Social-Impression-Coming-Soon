@@ -104,6 +104,42 @@ Social Impression is a next-generation platform for musicians. This repository c
 
 ---
 
+## 🎬 Encrypted Demo Video
+
+The sidebar's **Watch the Demo** opens a popup player. The video is streamed as AES-128 encrypted HLS (1080p / 720p / 480p). `public/video.php` hands out the decryption key only with a signed token that expires after 30 minutes and is issued only to pages on `socialimpression.co`.
+
+The video files, the key and the token secret are **never committed**: `video-build/` is git-ignored.
+
+**This blocks:** right-click "Save video" (there is no single file to save), downloading segments (useless without the key), copied links (they expire), and embedding on other sites.
+**It can't block:** screen recording.
+
+### 1. Encode + encrypt (once per new video)
+
+```bash
+scripts/encrypt-demo-video.sh "/path/to/demo.mp4"   # needs ffmpeg; ~1.5x the video length on an M3
+```
+
+Output goes to `video-build/`:
+
+- `demo/v1/`: encrypted segments, playlists and `poster.jpg`. This is what you upload.
+- `secrets.env`: `VIDEO_KEY_HEX` and `VIDEO_TOKEN_SECRET`. Keep it private.
+
+### 2. Upload to Hostinger (once, not on every deploy)
+
+1. Upload the folder `video-build/demo/` to `public_html/demo/` with FTP (FileZilla); the result is `public_html/demo/v1/...`.
+2. Add the two lines from `video-build/secrets.env` to **`public_html/.env` on the server only**. Do not put them in `.env.production` or the deploy zip: the repo is public.
+3. Deploy the site as usual (the build contains `video.php`).
+
+### 3. Local testing
+
+```bash
+set -a; source video-build/secrets.env; set +a
+php -S localhost:8001 -t public scripts/php-dev-router.php   # terminal 1
+npm run dev                                                 # terminal 2
+```
+
+---
+
 ## 📁 Project Structure
 
 ```text

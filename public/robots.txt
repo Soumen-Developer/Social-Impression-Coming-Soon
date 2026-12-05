@@ -13,8 +13,10 @@ Disallow: /PHPMailer/
 Disallow: /brochure/
 Disallow: /.env
 Disallow: /*.php$
+Disallow: /video.php
+Disallow: /demo/
 
-# Sitemap (update once you create one)
+# Sitemap
 Sitemap: https://socialimpression.co/sitemap.xml
 
 # Crawl-delay (be kind to server)

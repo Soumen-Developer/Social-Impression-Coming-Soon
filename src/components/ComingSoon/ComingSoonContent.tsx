@@ -1,8 +1,9 @@
 import { motion, AnimatePresence } from 'framer-motion';
 import type { Variants } from 'framer-motion';
-import { useState, useEffect, useRef } from 'react';
+import { useState, useEffect, useRef, useCallback } from 'react';
 import './ComingSoonContent.css';
 import { detectGeo, type GeoData } from '../../utils/geoDetect';
+import DemoVideoModal from '../DemoVideo/DemoVideoModal';
 
 import logo from '../../assets/logo.svg';
 import logotext from '../../assets/logotext.svg';
@@ -43,6 +44,8 @@ const ComingSoonContent = ({ onSplashComplete }: ComingSoonContentProps) => {
     const [errorMessage, setErrorMessage] = useState('');
     const [showToast, setShowToast] = useState(false);
     const [sidebarOpen, setSidebarOpen] = useState(false);
+    const [demoOpen, setDemoOpen] = useState(false);
+    const closeDemo = useCallback(() => setDemoOpen(false), []);
     const [showSubmitAnother, setShowSubmitAnother] = useState(false);
     const [geoData, setGeoData] = useState<GeoData | null>(null);
     const formRef = useRef<HTMLFormElement>(null);
@@ -53,13 +56,10 @@ const ComingSoonContent = ({ onSplashComplete }: ComingSoonContentProps) => {
     }, []);
 
     // Timer for Submit Another Response button
+    // (it's hidden again in the button's own click handler, not here)
     useEffect(() => {
-        let timer: ReturnType<typeof setTimeout>;
-        if (status === 'success') {
-            timer = setTimeout(() => setShowSubmitAnother(true), 5000);
-        } else {
-            setShowSubmitAnother(false);
-        }
+        if (status !== 'success') return;
+        const timer = setTimeout(() => setShowSubmitAnother(true), 5000);
         return () => clearTimeout(timer);
     }, [status]);
 
@@ -382,6 +382,7 @@ const ComingSoonContent = ({ onSplashComplete }: ComingSoonContentProps) => {
                                                     className="submit-another-btn"
                                                     onClick={() => {
                                                         setStatus('idle');
+                                                        setShowSubmitAnother(false);
                                                         setFormData({ name: '', email: '', phone: '' });
                                                         setErrors({ name: false, email: false, phone: false });
                                                     }}
@@ -570,6 +571,23 @@ const ComingSoonContent = ({ onSplashComplete }: ComingSoonContentProps) => {
                                         </svg>
                                     </button>
 
+                                    <button
+                                        className="sidebar-link"
+                                        onClick={() => {
+                                            setSidebarOpen(false);
+                                            setDemoOpen(true);
+                                        }}
+                                    >
+                                        <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round">
+                                            <circle cx="12" cy="12" r="10" />
+                                            <polygon points="10 8 16 12 10 16 10 8" />
+                                        </svg>
+                                        <span>Watch the Demo</span>
+                                        <svg className="sidebar-link-arrow" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
+                                            <polyline points="9 18 15 12 9 6" />
+                                        </svg>
+                                    </button>
+
                                     <a
                                         href={GOOGLE_FORM_URL}
                                         target="_blank"
@@ -600,6 +618,11 @@ const ComingSoonContent = ({ onSplashComplete }: ComingSoonContentProps) => {
                         </motion.div>
                     </>
                 )}
+            </AnimatePresence>
+
+            {/* Encrypted demo video popup */}
+            <AnimatePresence>
+                {demoOpen && <DemoVideoModal key="demo-video" onClose={closeDemo} />}
             </AnimatePresence>
         </div>
     );
