@@ -50,7 +50,7 @@ Social Impression is a next-generation platform for musicians. This repository c
 
 ### Frontend Excellence
 
-- **React 18**: Component-based architecture for high performance.
+- **React 19 & Vite**: Component-based architecture with fast HMR and production bundling.
 - **TypeScript**: Full type safety for reliable and maintainable code.
 - **Framer Motion**: Powering all high-fidelity animations and transitions.
 - **Vanilla CSS3**: Custom-crafted design system without the overhead of heavy frameworks.
@@ -72,6 +72,9 @@ Social Impression is a next-generation platform for musicians. This repository c
 - [x] **Mobile First**: Pixel-perfect responsiveness across all screen sizes.
 - [x] **Success States**: Premium animated checkmark, custom 'SENDING' states and sliding success confirmation card.
 - [x] **Ultimate SEO**: JSON-LD Organization Schema, Open Graph tags, Twitter Cards, Canonical links, and advanced `.htaccess` GZIP/caching rules.
+- [x] **Encrypted Demo Video**: AES-128 HLS playback in a popup modal powered by `video.php` signed tokens.
+- [x] **Sidebar Tab Navigation & Haqdara Integration**: Shared slide-over drawer (`SidebarDrawer`) switching seamlessly between **Home** (`/`) and the embedded **Haqdara** microsite (`/haqdara`, plus `#l-...` and `#w-...` deep links) with isolated styling and audio/DOM lifecycle cleanup.
+- [x] **Automated CI/CD**: GitHub Actions lint/typecheck/build checks on PRs to `main` and automated SSH + `rsync` deployment to Hostinger on merges to `main`.
 
 ---
 
@@ -100,6 +103,13 @@ Social Impression is a next-generation platform for musicians. This repository c
 3. **Run the development server**
    ```bash
    npm run dev
+   ```
+
+4. **Lint, typecheck, and build**
+   ```bash
+   npm run lint
+   npx tsc -b
+   npm run build
    ```
 
 ---
@@ -140,18 +150,34 @@ npm run dev                                                 # terminal 2
 
 ---
 
+## 🎵 Haqdara Tab & CI/CD
+
+- **Embedded Haqdara Microsite (`Haqdara_Website/`)**: Accessible directly from the sidebar drawer's **Haqdara** option (`/haqdara`) or shared Haqnama/quiz hash links (`#l-...`, `#w-...`). Runs in preview mode by default; set repository variable `VITE_SHEET_URL` (connected to `Haqdara_Website/sheet/Code.gs`) to enable live Google Sheet persistence.
+- **GitHub Actions CI (`.github/workflows/ci.yml`)**: Runs `npm ci`, `npm run lint`, `npx tsc -b`, and `npm run build` on pull requests targeting `main`.
+- **Hostinger CD (`.github/workflows/deploy-hostinger.yml`)**: Builds `dist/` and deploys over SSH + `rsync` on pushes/merges to `main`, excluding server-managed `/.env`, `/demo/`, `/submit_contact.php`, `/debug_log.txt`, `/test_email.php`, `/.well-known/`, and `/cgi-bin/`.
+  - Required GitHub Secrets: `HOSTINGER_HOST`, `HOSTINGER_USER`, `HOSTINGER_SSH_KEY` (plus `HOSTINGER_SSH_PASSPHRASE` when the key uses a passphrase, and optional `HOSTINGER_PORT` / `HOSTINGER_TARGET_DIR`).
+
+---
+
 ## 📁 Project Structure
 
 ```text
-src/
-├── assets/              # SVG, Images, and Design References
-│   └── refrence/        # Design source files and mockups
-├── components/          # Modular React Components
-│   ├── ComingSoon/      # Main layout and hero content
-│   ├── Intro/           # Premium branding intro animation
-│   └── Waitlist/        # Glassmorphic form and submission logic
-├── App.tsx              # Application orchestration
-└── index.css            # Global theme and design tokens
+├── .github/workflows/   # PR lint/build CI and main-branch Hostinger CD
+├── Haqdara_Website/     # Embedded Haqdara microsite (components, WebGL/audio libs, Apps Script)
+├── public/              # Static SEO assets, .htaccess SPA fallback, PHP handlers (geo, video)
+├── scripts/             # AES-128 HLS video encryption & local PHP dev router
+├── src/
+│   ├── assets/          # SVG, Images, and Design References
+│   │   └── refrence/    # Design source files and mockups
+│   ├── components/
+│   │   ├── ComingSoon/  # Main landing hero, waitlist form, and footer
+│   │   ├── DemoVideo/   # Encrypted HLS video player modal
+│   │   ├── Haqdara/     # Embedded Haqdara wrapper & self-hosted font CSS
+│   │   ├── Intro/       # Premium branding intro animation
+│   │   └── Sidebar/     # Shared slide-over drawer (Home, Haqdara, Discovery Call, Demo)
+│   ├── App.tsx          # Root tab routing, deep-link sync, and shared state
+│   └── index.css        # Global theme and design tokens
+└── AGENTS.md            # Deep-dive architecture, CSS invariants, and ops guide for agents
 ```
 
 ---

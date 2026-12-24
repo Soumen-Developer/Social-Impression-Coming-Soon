@@ -1,0 +1,123 @@
+# Project Memory & Architecture Guide (`AGENTS.md`)
+
+This repository holds the **Social Impression** coming-soon/waitlist application (`src/`) with the **Haqdara** interactive microsite (`Haqdara_Website/`) integrated as a sidebar tab.
+
+> **Knowledge Graph (`codebase-memory-mcp`)**: Prefer `codebase-memory-mcp` graph tools (`search_graph`, `trace_path`, `get_code_snippet`, `query_graph`, `get_architecture`) for structural discovery, and re-index both the root project and `haqdara-website` after structural changes.
+
+---
+
+## 1. Repository Topology
+
+| Path | Role | Stack / Notes |
+|---|---|---|
+| [index.html](index.html), [src/main.tsx](src/main.tsx) | Host Vite entry | React 19, TypeScript (`~5.9.3`), Vite 7, Framer Motion 12, Vanilla CSS |
+| [src/App.tsx](src/App.tsx) | Root orchestrator | Tab routing (`'home' \| 'haqdara'`), lifted waitlist/toast/modal state, deep-link sync |
+| [src/components/Sidebar/](src/components/Sidebar/SidebarDrawer.tsx) | Shared slide-over drawer | `SidebarDrawer.tsx` + `SidebarDrawer.css` (`Home`, `Haqdara`, Discovery Call, Watch Demo, Contact Us) |
+| [src/components/Intro/IntroAnimation.tsx](src/components/Intro/IntroAnimation.tsx) | Splash sequence | 4.5s intro animation gated by `sessionStorage` (`social_impression_intro_shown`, `social_impression_content_shown`) |
+| [src/components/ComingSoon/ComingSoonContent.tsx](src/components/ComingSoon/ComingSoonContent.tsx) | Home waitlist view | Waitlist form, rotating subheadings, `.premium-header`, footer |
+| [src/components/DemoVideo/DemoVideoModal.tsx](src/components/DemoVideo/DemoVideoModal.tsx) | Encrypted HLS video modal | Fetches token from `video.php?a=token`; uses native HLS on Safari/iOS or `hls.js/light` |
+| [src/components/Haqdara/](src/components/Haqdara/HaqdaraPage.tsx) | Embedded Haqdara wrapper | `HaqdaraPage.tsx`, `haqdara-fonts.css`, 12 local `.woff`/`.woff2` files in `fonts/`, plus [src/haqdara.d.ts](src/haqdara.d.ts) |
+| [Haqdara_Website/](Haqdara_Website/src/App.jsx) | Haqdara microsite source | 29 `.js`/`.jsx` files + 7 CSS files; no local `Haqdara_Website/node_modules/` installed |
+| [public/](public/.htaccess) | Static & PHP server assets | `.htaccess` SPA fallback + security/cache headers, `geo.php`, `video.php`, `submit_contact.php.example`, `PHPMailer/` |
+| [scripts/](scripts/encrypt-demo-video.sh) | Video encryption & local PHP dev | `encrypt-demo-video.sh` (ffmpeg AES-128 HLS to gitignored `video-build/`), `php-dev-router.php` |
+| [google_apps_script.js](google_apps_script.js) | Waitlist Google Sheet webhook | Host app lead capture & email notification Apps Script |
+| [Haqdara_Website/sheet/Code.gs](Haqdara_Website/sheet/Code.gs) | Haqdara Google Sheet backend | `Settings`, `Emails`, `Haqnamas` tabs (`seal`, `sign`, encrypted `note` release-date gating) |
+| [.github/workflows/](.github/workflows/ci.yml) | CI/CD pipelines | `ci.yml` (PR checks to `main`) & `deploy-hostinger.yml` (`main` build + rsync deploy) |
+| `hostinger_deploy_bundle/` | Gitignored local server backup | Contains `public_html/`, `server-backup/`, zips, and HLS `.ts` video segments |
+
+---
+
+## 2. Routing, State & Component Integration
+
+### Tab Switching & Deep Links (`src/App.tsx`)
+- **`ActiveTab`**: `'home' | 'haqdara'`.
+- **Deep-link detection (`resolveTabFromLocation`)**: Activates `'haqdara'` immediately (and skips `IntroAnimation`) when:
+  - `pathname` matches `/^\/haqdara\/?$/`, **or**
+  - `hash` matches `/^#(l-[0-9a-f]{32}-[0-9a-f]{32}|w-[0-9A-Za-z]{8,3000})$/` (Haqdara sealed gift or quiz share links).
+- **Internal section hashes**: `popstate` and `hashchange` listeners keep `'haqdara'` mounted when navigating internal anchor links `#film`, `#gift`, `#khat`, `#haq`, `#quiz`.
+- **Shared state across tab switches**: Waitlist inputs (`formData`), `errors`, `status`, `geoData`, `sidebarOpen`, `demoOpen`, and toast state live in `App.tsx`, so switching `Home -> Haqdara -> Home` preserves form state and does not replay the 4s splash.
+- **Discovery Call from any tab**: If `status !== 'success'` when **Book a Discovery Call** is clicked from `'haqdara'`, `App.tsx` switches to `'home'`, displays the waitlist reminder toast, and scrolls `formRef` into view after mount.
+
+### Haqdara Microsite Internals (`Haqdara_Website/src/`)
+- `App.jsx` provides `Page` context (`src/lib/page.js`) and `<MotionConfig reducedMotion="user">` around `<main id="main">`.
+- Sections in order: `Thread` (SVG path tracking `#main` & `window.scrollY`), `RecordButton` (`.sound` fixed button + `.bajao` inline controls), `Film` (`640svh` WebGL canvas via `film.js` + `shader.js` with `5` stops, client-only photo upload `photo.js`, `Cassette` countdown), `Gift` (AES-GCM decryption via `lock.js` for `#l-...` links, `SignaturePad` + `Deed` + `burst.js` petals), `Letter` (waitlist + `1080x1920` canvas Story PNG via `painter.js`), `Haqnama` (create & encrypt deed, sticky `card3` preview, saves up to 8 links in `localStorage` `hq_letters`), `Quiz` (`tiny.js` base62 `#w-...` token + `RecordMeter`), and `Finale`.
+- `store.js`: reads `VITE_SHEET_URL`; when empty, `PREVIEW = true` runs cleanly in-memory using `DEFAULTS` (`release`, `follow`).
+
+---
+
+## 3. Critical CSS, DOM & Lifecycle Invariants
+
+Do **not** violate these invariants when editing styles or components:
+
+1. **CSS Isolation (`Haqdara_Website/src/styles/*.css`)**
+   - Every selector across `base.css`, `film.css`, `gift.css`, `letter.css`, `haqnama.css`, `quiz.css`, and `finale.css` is scoped under `.haqdara-root`, `html.haqdara-active`, or `body.haqdara-active` (e.g., `.haqdara-root .cap.open`, `.haqdara-root .env.open`, `body.haqdara-active .bit`, `hq-*` keyframes).
+   - **Never re-introduce global `.open`, `*`, `html`, `body`, `h1`, `h2`, `button`, or `.btn` selectors**:
+     - Global `.open { bottom: 7svh }` collides with `.hamburger-menu.open`.
+     - Host `src/index.css` sets `body { display: flex; place-items: center; overflow-x: hidden }` and `#root { height: 100vh }`, which breaks `position: sticky` in `.stage` and `#haq .make .card3`. `html.haqdara-active` / `body.haqdara-active` override `overflow-x: clip`, `display: block`, and `#root { height: auto; min-height: 100vh; text-align: left }`.
+
+2. **Top-Right Control Alignment & Stacking**
+   - On `'haqdara'`, `.haqdara-menu-anchor` (`position: fixed; inset: 0; pointer-events: none; z-index: 50`) wraps `.hamburger-menu.haqdara-menu-trigger` (`44x44` at `top: 16px; right: 16px; z-index: 1001`). Keeping the anchor at `z-index: 50` places the trigger above Haqdara content (`z <= 40`) and beneath `.sidebar-overlay` (`z-index: 999`) / `.sidebar-panel` (`z-index: 1000`).
+   - `.haqdara-root.haqdara-embedded .sound` sits at `top: 16px; right: 72px` (`12px` left of the menu trigger, matching `44px` height; collapses cleanly into a disc icon when `html.past` at `<=900px` and stays clear of portrait `.cue` at `top: 24px; left: 20px`).
+
+3. **Unmount & Modal Cleanup (`HaqdaraPage.tsx` & `player.js`)**
+   - `HaqdaraPage.tsx` adds `haqdara-active` + `js` on mount and, on unmount, calls `player.stop()`, strips `haqdara-active`, `js`, `gl`, `past`, `start` from `<html>`/`<body>`, removes leftover `body > i.bit` nodes, and restores `document.title`.
+   - `pauseAudio={demoOpen}` stops Haqdara's Web Audio when `DemoVideoModal` opens.
+
+4. **Fonts & Strict TypeScript (`tsconfig.app.json`)**
+   - `tsconfig.app.json` enforces `strict: true`, `noUnusedLocals`, `noUnusedParameters`, `noUncheckedSideEffectImports: true`, and `include: ["src"]` without `allowJs`.
+   - Haqdara's 29 `.js`/`.jsx` files stay typed through [src/haqdara.d.ts](src/haqdara.d.ts) instead of converting all 29 files or loosening TypeScript.
+   - `Caveat Brush` (400) and `Mukta` (400/600, latin + devanagari) are self-hosted in `src/components/Haqdara/fonts/` via `haqdara-fonts.css` (copied from `Haqdara_Website/dist/assets/`) so root builds work offline without adding `@fontsource/caveat-brush` / `@fontsource/mukta` to root `package.json`. (`Haqdara_Website/src/main.jsx` still imports `@fontsource/*` for standalone builds if `npm install` is run inside `Haqdara_Website/`.)
+
+---
+
+## 4. Build, Lint, Backend & Server Boundaries
+
+### Commands
+- `npm run lint` (`eslint .`): `eslint.config.js` ignores `['dist', 'video-build', 'hostinger_deploy_bundle', 'Haqdara_Website/dist', 'Haqdara_Website/node_modules']` (skipping binary MPEG-TS `*.ts` video segments and prebuilt bundles).
+- `npx tsc -b`: checks `tsconfig.app.json` and `tsconfig.node.json`.
+- `npm run build`: runs `tsc -b && vite build` (output to `dist/`).
+- Local PHP dev (optional, for waitlist/geo/demo video):
+  ```bash
+  set -a; source video-build/secrets.env; set +a
+  php -S localhost:8001 -t public scripts/php-dev-router.php
+  npm run dev
+  ```
+  `vite.config.ts` proxies `/submit_contact.php`, `/geo.php`, `/video.php`, and `/demo` to `http://localhost:8001`.
+
+### Hostinger Server Layout & `.htaccess`
+- Production web root: `/home/u498106727/domains/socialimpression.co/public_html` (`88.223.85.175`, SSH port `65002`, user `u498106727`).
+- [public/.htaccess](public/.htaccess) forces HTTPS + non-www canonical URLs, routes unknown paths (such as `/haqdara`) to `/index.html`, blocks `.env`, `debug_log.txt`, `.example`, `.m3u8`, `.key`, `.hex`, and `PHPMailer/*.php`, and marks `.ts` segments + hashed assets immutable.
+- **Server-only files preserved on Hostinger** (never commit to git, never delete during `rsync`):
+  - `.env` (contains `VIDEO_KEY_HEX`, `VIDEO_TOKEN_SECRET`, SMTP credentials)
+  - `demo/` (~880 MB encrypted HLS segments)
+  - `submit_contact.php` (configured on server from `submit_contact.php.example`)
+  - `debug_log.txt`
+
+---
+
+## 5. Git Identity, Branch Policy & CI/CD Workflows
+
+### Repository-Local Git Identity & Auth
+- **Global `gh` CLI account**: `ada-intern` remains active globally (`gh auth status`)—**never** run `gh auth switch` globally.
+- **Repo-local `.git/config`**: Configured exclusively for this repository with `user.name = Soumen-Developer`, `user.email = soumenmondal4776@gmail.com`, cleared `credential.helper` / `credential.https://github.com.helper`, and a repo-local credential helper invoking `/opt/homebrew/bin/gh auth token --user Soumen-Developer`.
+- For non-interactive `gh` commands against `Soumen-Developer/Social-Impression-Coming-Soon`, use `GH_TOKEN="$(/opt/homebrew/bin/gh auth token --user Soumen-Developer)"`.
+
+### CI/CD Workflows
+- **[.github/workflows/ci.yml](.github/workflows/ci.yml)** (`CI - Lint & Build`): Triggers on `pull_request` targeting `main` (+ `workflow_dispatch`); runs `npm ci`, `npm run lint`, `npx tsc -b`, `npm run build`.
+- **[.github/workflows/deploy-hostinger.yml](.github/workflows/deploy-hostinger.yml)** (`CD - Deploy to Hostinger`): Triggers on `push` to `main` (+ `workflow_dispatch`); re-verifies lint/typecheck/build (reads optional `vars.VITE_SHEET_URL`), unlocks `HOSTINGER_SSH_KEY` with optional `HOSTINGER_SSH_PASSPHRASE` via `ssh-agent` + `SSH_ASKPASS`, and `rsync -avz --delete`s `dist/` while excluding `/.env`, `/demo/`, `/submit_contact.php`, `/debug_log.txt`, `/test_email.php`, `/.well-known/`, and `/cgi-bin/`.
+- Configured GitHub Secrets (`Soumen-Developer/Social-Impression-Coming-Soon`): `HOSTINGER_HOST`, `HOSTINGER_PORT`, `HOSTINGER_USER`, `HOSTINGER_TARGET_DIR`, `HOSTINGER_SSH_KEY`.
+
+---
+
+## 6. Current Status & Next Working Requirements
+
+- **Active Branch / PR**: `feat/seo-and-encrypted-demo-video` → PR `#1` targeting `main` (`CI - Lint & Build` passing).
+- **Immediate Deployment Checklist**:
+  1. Add **`HOSTINGER_SSH_PASSPHRASE`** in GitHub Repository Secrets (required because `~/.ssh/hostinger_ed25519` is passphrase-protected) before merging PR `#1` to `main`.
+  2. Confirm `rsync` is installed on Hostinger (`ssh -i ~/.ssh/hostinger_ed25519 -p 65002 u498106727@88.223.85.175 "rsync --version | head -n 1"`).
+  3. Optionally configure `VITE_SHEET_URL` as a GitHub Repository **Variable** (and deploy `Haqdara_Website/sheet/Code.gs`) to enable live Haqdara Google Sheet persistence instead of `PREVIEW` mode.
+- **Technical Debt & Hardening Backlog (for future tasks)**:
+  1. **Public repo `.env.production` audit**: The repo is public (`private: false`), and tracked `.env.production` currently contains `SMTP_*` keys alongside `VITE_*` keys. Audit `.env.production` and keep all sensitive credentials strictly in Hostinger `public_html/.env` (consider rotating any exposed values and trimming non-`VITE_` keys from `.env.production`).
+  2. **Legacy unused code**: `src/components/Waitlist/WaitlistForm.tsx` / `WaitlistForm.css` and Vite starter classes in `src/App.css` (`.logo`, `.card`, `.read-the-docs`) are unused; remove only when explicitly requested.
+  3. **Local clutter**: Keep `firebase-debug.log` untracked/removed locally; do not commit `hostinger_deploy_bundle/`.
+  4. **Standalone `Haqdara_Website` parity**: `Haqdara_Website/public/` assets (`favicon.svg`, `apple-touch-icon.png`, `og-image.jpg`) are unused in the embedded host build (root `public/` provides site metadata/icons). If `Haqdara_Website` ever needs independent `npm run build` in CI, install its dependencies separately.
