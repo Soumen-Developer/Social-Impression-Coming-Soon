@@ -10,6 +10,9 @@
   RewriteCond %{HTTP_HOST} ^www\.(.*)$ [NC]
   RewriteRule ^(.*)$ https://%1/$1 [R=301,L]
 
+  # Serve dedicated SEO HTML shell for /haqdara with HTTP 200 (no directory slash redirect)
+  RewriteRule ^haqdara/?$ /haqdara.html [L]
+
   # Allow existing files (CSS, JS, images, PHP, PDF, etc.)
   RewriteCond %{REQUEST_FILENAME} -f [OR]
   RewriteCond %{REQUEST_FILENAME} -d

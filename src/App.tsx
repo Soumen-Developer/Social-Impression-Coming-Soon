@@ -11,6 +11,7 @@ import DemoVideoModal from './components/DemoVideo/DemoVideoModal';
 import HaqdaraPage from './components/Haqdara/HaqdaraPage';
 import SidebarDrawer, { type ActiveTab } from './components/Sidebar/SidebarDrawer';
 import { detectGeo, type GeoData } from './utils/geoDetect';
+import { applyRouteSeo } from './utils/seo';
 
 const GOOGLE_FORM_URL = import.meta.env.VITE_GOOGLE_FORM_URL || '';
 const DISCOVERY_CALL_URL = import.meta.env.VITE_DISCOVERY_CALL_URL || '';
@@ -20,7 +21,7 @@ const HAQDARA_HASH_RE = /^#(l-[0-9a-f]{32}-[0-9a-f]{32}|w-[0-9A-Za-z]{8,3000})$/
 const HAQDARA_SECTION_HASH_RE = /^#(film|gift|khat|haq|quiz)$/;
 
 function isHaqdaraPath(pathname: string): boolean {
-    return /^\/haqdara\/?$/.test(pathname);
+    return /^\/haqdara(?:\.html|\/)?$/.test(pathname);
 }
 
 function resolveTabFromLocation(): ActiveTab {
@@ -63,6 +64,11 @@ function App() {
 
     const closeDemo = useCallback(() => setDemoOpen(false), []);
     const closeSidebar = useCallback(() => setSidebarOpen(false), []);
+
+    // Sync document title, canonical URL, Open Graph, Twitter, and JSON-LD per active tab
+    useLayoutEffect(() => {
+        applyRouteSeo(activeTab);
+    }, [activeTab]);
 
     // Silently detect geo once on mount
     useEffect(() => {

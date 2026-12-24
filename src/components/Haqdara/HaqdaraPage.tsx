@@ -10,32 +10,27 @@ import '../../../Haqdara_Website/src/styles/finale.css';
 import HaqdaraApp from '../../../Haqdara_Website/src/App.jsx';
 import { player } from '../../../Haqdara_Website/src/lib/player.js';
 
-const HAQDARA_TITLE = 'Haqdara by Yogiraj Pore';
-
 interface HaqdaraPageProps {
     pauseAudio?: boolean;
 }
 
 /**
  * Mounts the embedded Haqdara microsite and cleans up document classes,
- * floating petal nodes, Web Audio playback, and title on unmount.
+ * floating petal nodes, and Web Audio playback on unmount.
  */
 const HaqdaraPage = ({ pauseAudio = false }: HaqdaraPageProps) => {
     useLayoutEffect(() => {
         const html = document.documentElement;
         const body = document.body;
-        const previousTitle = document.title;
 
         html.classList.add('haqdara-active', 'js');
         body.classList.add('haqdara-active');
-        document.title = HAQDARA_TITLE;
 
         return () => {
             player.stop();
             html.classList.remove('haqdara-active', 'js', 'gl', 'past', 'start');
             body.classList.remove('haqdara-active');
             document.querySelectorAll('body > i.bit').forEach((node) => node.remove());
-            document.title = previousTitle;
         };
     }, []);
 
