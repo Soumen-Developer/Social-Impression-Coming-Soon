@@ -91,7 +91,8 @@
   </FilesMatch>
 
   # Cache control for hashed assets (Vite generates hashed filenames)
-  <FilesMatch "\.(js|css|woff2|woff|png|jpg|jpeg|gif|svg|webp|ico)$">
+  # and encrypted demo video segments (versioned folder: /demo/v1/)
+  <FilesMatch "\.(js|css|woff2|woff|png|jpg|jpeg|gif|svg|webp|ico|ts)$">
     Header set Cache-Control "public, max-age=31536000, immutable"
   </FilesMatch>
 </IfModule>
@@ -101,6 +102,16 @@ Options -Indexes
 
 # Protect sensitive files
 <FilesMatch "(debug_log\.txt|\.env|composer\.json|\.example)$">
+  Order allow,deny
+  Deny from all
+</FilesMatch>
+
+# Encrypted demo video (HLS)
+# Segments (.ts) are public but useless without the key.
+# Playlists and keys are only handed out by video.php with a valid token.
+AddType video/mp2t .ts
+AddType application/vnd.apple.mpegurl .m3u8
+<FilesMatch "\.(m3u8|key|hex)$">
   Order allow,deny
   Deny from all
 </FilesMatch>

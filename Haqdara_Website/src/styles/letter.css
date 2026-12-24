@@ -1,0 +1,23 @@
+.haqdara-root .desk{position:relative;padding:20svh 16px 84px;background:linear-gradient(transparent,#3b2120 34%,var(--wood) 60%,#7c3d22);display:grid;justify-items:center;gap:26px}
+.haqdara-root .desk>h2{color:var(--glow);text-align:center;position:relative;z-index:2}
+.haqdara-root .khat{position:relative;z-index:2;width:min(100%,620px);background:var(--paper);color:var(--ink);padding:34px clamp(20px,6vw,52px) 38px;border-radius:3px;box-shadow:0 26px 50px #1a080599;transform:rotate(-.7deg);font:clamp(23px,5.6vw,28px)/1.38 var(--brush)}
+.haqdara-root .khat::before{content:"";position:absolute;inset:0;background:linear-gradient(115deg,#ffe2a94d 0 36%,transparent 36.4% 48%,#ffe2a93d 48.4% 62%,transparent 62.4%);pointer-events:none}
+.haqdara-root .khat form,.haqdara-root .khat .done{position:relative;display:grid;gap:18px}
+.haqdara-root .khat label{display:block}
+.haqdara-root .khat label span{display:block;font:600 15px/1.4 Mukta,sans-serif}
+.haqdara-root .khat input{width:100%;font:inherit;color:var(--ink);background:transparent;border:0;border-bottom:2px solid var(--ink);border-radius:0;padding:4px 2px;min-height:48px}
+.haqdara-root .khat input::placeholder{color:#17223099}
+.haqdara-root .khat input:focus{outline:0;border-bottom:3px solid #a8321f;background:#ffe9c066}
+.haqdara-root .khat small{font:14px/1.5 Mukta,sans-serif;display:block}
+.haqdara-root .khat .sign{font-size:1.2em;text-align:right}
+.haqdara-root .khat button,.haqdara-root .khat .btn{background:var(--ink);color:var(--cream);width:100%}
+.haqdara-root .khat button:hover,.haqdara-root .khat .btn:hover{background:#2a3c52}
+.haqdara-root .khat button:disabled{opacity:.65;cursor:wait}
+.haqdara-root .khat .btn+canvas,.haqdara-root .khat canvas+.btn{margin-top:4px}
+.haqdara-root .khat .alt{background:transparent;color:var(--ink);box-shadow:inset 0 0 0 2px var(--ink)}
+.haqdara-root .khat .alt:hover{background:#ffe2a9}
+.haqdara-root .err{font:600 16px/1.4 Mukta,sans-serif;color:#8c1c10}
+.haqdara-root .trap{position:absolute;left:-9999px}
+.haqdara-root canvas#card{width:min(100%,290px);height:auto;margin:auto;border-radius:10px;box-shadow:0 12px 28px #0006;display:block}
+.haqdara-root .fly{animation:hq-land .8s cubic-bezier(.2,.8,.3,1)}
+@keyframes hq-land{from{transform:translateY(40px) rotate(3deg)}}

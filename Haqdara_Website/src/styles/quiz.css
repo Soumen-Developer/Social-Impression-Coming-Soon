@@ -1,0 +1,40 @@
+.haqdara-root .quiz{position:relative;padding:72px 16px 84px;background:linear-gradient(#7c3d22,var(--night) 26%,var(--night) 72%,#7c3d22);display:grid;justify-items:center;gap:24px;text-align:center;scroll-margin-top:0}
+.haqdara-root .quiz>*{position:relative;z-index:2}
+.haqdara-root .quiz h2{color:var(--glow)}
+.haqdara-root .quiz p{max-width:46ch}
+.haqdara-root .meter{position:relative;width:min(62vw,250px);aspect-ratio:1}
+.haqdara-root .meter .plate{position:absolute;inset:0;border-radius:50%;background:repeating-radial-gradient(circle,transparent 0 4px,#ffffff10 5px 6px),conic-gradient(transparent 4%,#ffcf8a4d 12%,transparent 21%,transparent 54%,#ffcf8a38 62%,transparent 71%),#120d0c;box-shadow:0 24px 50px #0008;animation:hq-spin 7s linear infinite}
+.haqdara-root .meter svg{position:absolute;inset:0;width:100%;height:100%;transform:rotate(-90deg)}
+.haqdara-root .meter circle{fill:none;stroke-width:9;stroke-linecap:round}
+.haqdara-root .meter .bg{stroke:#ffeccd1f}.haqdara-root .meter .fg{stroke:var(--sun);stroke-dasharray:1;stroke-dashoffset:1;transition:stroke-dashoffset .7s var(--inout)}
+.haqdara-root .meter b{position:absolute;inset:27%;border-radius:50%;background:var(--sun);color:var(--ink);display:grid;place-items:center;font:400 clamp(34px,10vw,46px)/1 var(--brush);font-variant-numeric:tabular-nums}
+.haqdara-root .kset{display:grid;gap:18px;width:min(100%,460px);text-align:left}
+.haqdara-root .kset label{font-weight:600}
+.haqdara-root .kset input{font:24px/1.35 var(--brush);width:100%;min-height:52px;margin-top:5px;padding:9px 13px;color:var(--ink);background:var(--paper);border:0;border-radius:8px}
+.haqdara-root .kset input::placeholder{color:#17223099}
+.haqdara-root .ask{width:min(100%,560px);display:grid;gap:20px}
+.haqdara-root .ask .q{font:clamp(30px,6.4vw,44px)/1.1 var(--brush);color:var(--cream);min-height:2.2em;display:grid;align-content:end;justify-self:center;text-wrap:balance}
+.haqdara-root .opts{display:grid;gap:14px;justify-self:center;width:min(100%,460px)}
+.haqdara-root .type{display:grid;gap:14px}
+.haqdara-root .type input{font:clamp(24px,6vw,30px)/1.3 var(--brush);width:100%;min-height:64px;padding:12px 16px;color:var(--ink);background:var(--paper);border:0;border-radius:10px;text-align:center;-webkit-user-select:text;user-select:text}
+.haqdara-root .type input::placeholder{color:#17223099}
+.haqdara-root .both{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.haqdara-root .both div{background:var(--paper);color:var(--ink);border-radius:10px;padding:12px 10px;overflow-wrap:anywhere}
+.haqdara-root .both small{display:block;font-size:14px;line-height:1.3;color:var(--ink)}
+.haqdara-root .both b{display:block;font:400 clamp(20px,4.8vw,25px)/1.15 var(--brush);margin-top:5px}
+.haqdara-root .both.yes div{background:var(--glow)}
+.haqdara-root .both.no div:first-child{background:var(--coral);color:#1d0d0a}
+.haqdara-root .row2{display:flex;gap:10px}.haqdara-root .row2 button{flex:1;padding-inline:12px}
+.haqdara-root .kall{list-style:none;margin:8px 0 0;padding:0;display:grid;gap:20px;width:100%}
+.haqdara-root .kall p{font-weight:600;margin:0 auto 8px}
+.haqdara-root .quiz.asking{padding-top:44px;gap:16px}.haqdara-root .asking .meter{width:clamp(96px,17svh,150px)}.haqdara-root .asking .meter b{font-size:clamp(24px,4.4svh,34px)}
+.haqdara-root .ask{-webkit-user-select:none;user-select:none;gap:16px}.haqdara-root .ask .q:focus{outline:0}
+.haqdara-root .asking .q{min-height:2.2em;font-size:clamp(28px,6vw,40px)}
+.haqdara-root .ktell{min-height:3.2em}
+@media(max-width:480px){.haqdara-root .quiz.asking{padding-top:70px}}
+.haqdara-root .ktell{min-height:1.6em;font-weight:600}
+.haqdara-root .kout{display:grid;gap:16px;justify-items:center;width:min(100%,430px)}
+.haqdara-root .kout canvas{width:min(100%,300px);height:auto;border-radius:12px;box-shadow:0 20px 44px #0008}
+.haqdara-root .kout .btn,.haqdara-root .kout button{width:100%}
+.haqdara-root .kout:focus{outline:0}
+.haqdara-root .kout h2{font-size:clamp(32px,7vw,46px)}

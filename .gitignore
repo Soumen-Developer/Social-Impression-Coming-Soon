@@ -37,3 +37,6 @@ yarn-error.log*
 
 # TypeScript cache
 *.tsbuildinfo
+
+# Encrypted demo video build output (video segments, AES key, token secret)
+video-build/

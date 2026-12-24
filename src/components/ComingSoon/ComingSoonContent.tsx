@@ -1,20 +1,42 @@
 import { motion, AnimatePresence } from 'framer-motion';
 import type { Variants } from 'framer-motion';
-import { useState, useEffect, useRef } from 'react';
+import { type RefObject } from 'react';
 import './ComingSoonContent.css';
-import { detectGeo, type GeoData } from '../../utils/geoDetect';
 
 import logo from '../../assets/logo.svg';
 import logotext from '../../assets/logotext.svg';
 import blurTop from '../../assets/refrence/blur-top.svg';
 import blurBottom from '../../assets/refrence/blur-bottom.svg';
 
-const GOOGLE_FORM_URL = import.meta.env.VITE_GOOGLE_FORM_URL || '';
-const DISCOVERY_CALL_URL = import.meta.env.VITE_DISCOVERY_CALL_URL || '';
-const GOOGLE_SHEET_URL = import.meta.env.VITE_GOOGLE_SHEET_URL || '';
+export interface WaitlistFormData {
+    name: string;
+    email: string;
+    phone: string;
+}
+
+export interface WaitlistErrors {
+    name: boolean;
+    email: boolean;
+    phone: boolean;
+}
+
+export type WaitlistStatus = 'idle' | 'loading' | 'success' | 'error';
 
 interface ComingSoonContentProps {
-    onSplashComplete?: () => void;
+    stage: 'coming-soon' | 'content';
+    formData: WaitlistFormData;
+    onFormDataChange: (next: WaitlistFormData) => void;
+    errors: WaitlistErrors;
+    onErrorsChange: (next: WaitlistErrors) => void;
+    status: WaitlistStatus;
+    showSubmitAnother: boolean;
+    onResetWaitlist: () => void;
+    onSubmit: (e: React.FormEvent) => void;
+    sidebarOpen: boolean;
+    onToggleSidebar: () => void;
+    onOpenSidebar: () => void;
+    formRef: RefObject<HTMLDivElement | null>;
+    contactUrl: string;
 }
 
 const containerVariants: Variants = {
@@ -31,181 +53,22 @@ const itemVariants: Variants = {
     visible: { opacity: 1, y: 0, transition: { duration: 0.8, ease: [0.22, 1, 0.36, 1] } }
 };
 
-const ComingSoonContent = ({ onSplashComplete }: ComingSoonContentProps) => {
-    const splashCalled = useRef(false);
-    const hasSeenContent = sessionStorage.getItem('social_impression_content_shown');
-    const [stage, setStage] = useState<'coming-soon' | 'content'>(hasSeenContent ? 'content' : 'coming-soon');
-
-    // Form State
-    const [formData, setFormData] = useState({ name: '', email: '', phone: '' });
-    const [errors, setErrors] = useState({ name: false, email: false, phone: false });
-    const [status, setStatus] = useState<'idle' | 'loading' | 'success' | 'error'>('idle');
-    const [errorMessage, setErrorMessage] = useState('');
-    const [showToast, setShowToast] = useState(false);
-    const [sidebarOpen, setSidebarOpen] = useState(false);
-    const [showSubmitAnother, setShowSubmitAnother] = useState(false);
-    const [geoData, setGeoData] = useState<GeoData | null>(null);
-    const formRef = useRef<HTMLFormElement>(null);
-
-    // Silently detect geo on mount (no popup, no alert)
-    useEffect(() => {
-        detectGeo().then(setGeoData);
-    }, []);
-
-    // Timer for Submit Another Response button
-    useEffect(() => {
-        let timer: ReturnType<typeof setTimeout>;
-        if (status === 'success') {
-            timer = setTimeout(() => setShowSubmitAnother(true), 5000);
-        } else {
-            setShowSubmitAnother(false);
-        }
-        return () => clearTimeout(timer);
-    }, [status]);
-
-    useEffect(() => {
-        if (stage === 'content') {
-            if (onSplashComplete && !splashCalled.current) {
-                splashCalled.current = true;
-                onSplashComplete();
-            }
-            return;
-        }
-        const timer = setTimeout(() => {
-            setStage('content');
-            sessionStorage.setItem('social_impression_content_shown', 'true');
-            if (onSplashComplete && !splashCalled.current) {
-                splashCalled.current = true;
-                onSplashComplete();
-            }
-        }, 4000);
-        return () => clearTimeout(timer);
-    }, [stage, onSplashComplete]);
-
-    // Auto-dismiss toast after 4 seconds
-    useEffect(() => {
-        if (showToast) {
-            const t = setTimeout(() => setShowToast(false), 4000);
-            return () => clearTimeout(t);
-        }
-    }, [showToast]);
-
-    // Lock body scroll when sidebar is open
-    useEffect(() => {
-        if (sidebarOpen) {
-            document.body.style.overflow = 'hidden';
-        } else {
-            document.body.style.overflow = '';
-        }
-        return () => { document.body.style.overflow = ''; };
-    }, [sidebarOpen]);
-
-    const handleDiscoveryCall = () => {
-        if (status === 'success') {
-            // User already submitted — open calendar and log to sheet
-            window.open(DISCOVERY_CALL_URL, '_blank');
-            fetch(GOOGLE_SHEET_URL, {
-                method: 'POST',
-                headers: { 'Content-Type': 'application/json' },
-                body: JSON.stringify({
-                    name: formData.name || 'Returning User',
-                    email: formData.email || '-',
-                    phone: formData.phone || '-',
-                    country: geoData?.country || '',
-                    meeting: 'Discovery Call Booked',
-                    source: 'Sidebar - Discovery Call',
-                    ip: geoData?.ip || '',
-                    city: geoData?.city || '',
-                    userAgent: navigator.userAgent,
-                    referrer: document.referrer,
-                })
-            }).catch(() => { });
-            setSidebarOpen(false);
-        } else {
-            // User hasn't submitted yet — show toast and scroll to form
-            setSidebarOpen(false);
-            setErrorMessage('Please fill in your details in the waitlist form first to schedule a call.');
-            setShowToast(true);
-            setTimeout(() => {
-                formRef.current?.scrollIntoView({ behavior: 'smooth', block: 'center' });
-            }, 300);
-        }
-    };
-
-    const handleSubmit = async (e: React.FormEvent) => {
-        e.preventDefault();
-
-        const newErrors = { name: false, email: false, phone: false };
-        let hasError = false;
-
-        if (!formData.name.trim()) { newErrors.name = true; hasError = true; }
-
-        const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/;
-        if (!emailRegex.test(formData.email)) { newErrors.email = true; hasError = true; }
-
-        const phoneRegex = /^\+?[0-9\s\-().]{10,20}$/;
-        if (!phoneRegex.test(formData.phone)) { newErrors.phone = true; hasError = true; }
-
-        setErrors(newErrors);
-
-        if (hasError) {
-            setStatus('error');
-            setErrorMessage('Please fix the highlighted fields.');
-            setShowToast(true);
-            return;
-        }
-
-        setStatus('loading');
-        setErrorMessage('');
-
-        try {
-            // Create a timeout — if server doesn't respond in 3s, assume success
-            // The PHP backend uses "Fire and Forget" so the email sends regardless
-            const controller = new AbortController();
-            const timeoutId = setTimeout(() => controller.abort(), 3000);
-
-            const apiUrl = import.meta.env.VITE_API_URL || '';
-            const response = await fetch(`${apiUrl}/submit_contact.php`, {
-                method: 'POST',
-                headers: { 'Content-Type': 'application/json' },
-                body: JSON.stringify({
-                    ...formData,
-                    country: geoData?.country || '',
-                    city: geoData?.city || '',
-                    region: geoData?.region || '',
-                    ip: geoData?.ip || '',
-                    geoRaw: geoData?.raw || {},
-                }),
-                signal: controller.signal,
-            });
-
-            clearTimeout(timeoutId);
-
-            const text = await response.text();
-            let result: { success: boolean; message?: string };
-            try { result = JSON.parse(text); }
-            catch { throw new Error('Invalid server response'); }
-
-            if (result.success) {
-                setStatus('success');
-            } else {
-                setStatus('error');
-                setErrorMessage(result.message || 'Something went wrong.');
-                setShowToast(true);
-            }
-        } catch (error) {
-            // If it timed out or network error, show success anyway
-            // The backend already received the data and will process it
-            if (error instanceof DOMException && error.name === 'AbortError') {
-                setStatus('success');
-            } else {
-                console.error('Submission error:', error);
-                setStatus('error');
-                setErrorMessage('Failed to connect. Please try again.');
-                setShowToast(true);
-            }
-        }
-    };
+const ComingSoonContent = ({
+    stage,
+    formData,
+    onFormDataChange,
+    errors,
+    onErrorsChange,
+    status,
+    showSubmitAnother,
+    onResetWaitlist,
+    onSubmit,
+    sidebarOpen,
+    onToggleSidebar,
+    onOpenSidebar,
+    formRef,
+    contactUrl,
+}: ComingSoonContentProps) => {
 
     return (
         <div className="page-wrapper">
@@ -227,23 +90,6 @@ const ComingSoonContent = ({ onSplashComplete }: ComingSoonContentProps) => {
                     <img src={blurBottom} alt="" className="blur-asset breathing-bottom" />
                 </motion.div>
             </div>
-
-            {/* Toast notification */}
-            <AnimatePresence>
-                {showToast && (
-                    <motion.div
-                        className="error-toast"
-                        initial={{ opacity: 0, y: -20, scale: 0.95 }}
-                        animate={{ opacity: 1, y: 0, scale: 1 }}
-                        exit={{ opacity: 0, y: -20, scale: 0.95 }}
-                        transition={{ duration: 0.3 }}
-                    >
-                        <span className="error-toast-icon">⚠️</span>
-                        <span>{errorMessage}</span>
-                        <button className="error-toast-close" onClick={() => setShowToast(false)}>✕</button>
-                    </motion.div>
-                )}
-            </AnimatePresence>
 
             <AnimatePresence mode="wait">
                 {stage === 'coming-soon' ? (
@@ -290,7 +136,7 @@ const ComingSoonContent = ({ onSplashComplete }: ComingSoonContentProps) => {
                                 transition={{ duration: 0.8, delay: 0.5 }}
                             >
                                 <a
-                                    href={GOOGLE_FORM_URL}
+                                    href={contactUrl}
                                     target="_blank"
                                     rel="noopener noreferrer"
                                     className="contact-button"
@@ -298,9 +144,11 @@ const ComingSoonContent = ({ onSplashComplete }: ComingSoonContentProps) => {
                                     CONTACT
                                 </a>
                                 <button
+                                    type="button"
                                     className={`hamburger-menu ${sidebarOpen ? 'open' : ''}`}
                                     aria-label="Toggle menu"
-                                    onClick={() => setSidebarOpen(!sidebarOpen)}
+                                    aria-expanded={sidebarOpen}
+                                    onClick={onToggleSidebar}
                                 >
                                     <span></span>
                                     <span></span>
@@ -368,7 +216,7 @@ const ComingSoonContent = ({ onSplashComplete }: ComingSoonContentProps) => {
                                         </p>
                                         <button
                                             className="success-back-btn"
-                                            onClick={() => setSidebarOpen(true)}
+                                            onClick={onOpenSidebar}
                                         >
                                             Get in Touch With Us
                                         </button>
@@ -380,11 +228,7 @@ const ComingSoonContent = ({ onSplashComplete }: ComingSoonContentProps) => {
                                                     animate={{ opacity: 1, height: 'auto', marginTop: 15 }}
                                                     exit={{ opacity: 0, height: 0, marginTop: 0 }}
                                                     className="submit-another-btn"
-                                                    onClick={() => {
-                                                        setStatus('idle');
-                                                        setFormData({ name: '', email: '', phone: '' });
-                                                        setErrors({ name: false, email: false, phone: false });
-                                                    }}
+                                                    onClick={onResetWaitlist}
                                                 >
                                                     Submit Another Response
                                                 </motion.button>
@@ -395,7 +239,7 @@ const ComingSoonContent = ({ onSplashComplete }: ComingSoonContentProps) => {
                                     <motion.div
                                         key="form-container"
                                         className="glass-form-container"
-                                        ref={formRef as React.Ref<HTMLDivElement>}
+                                        ref={formRef}
                                         variants={containerVariants}
                                         initial="hidden"
                                         animate="visible"
@@ -413,8 +257,8 @@ const ComingSoonContent = ({ onSplashComplete }: ComingSoonContentProps) => {
                                                 className={`glass-input ${errors.name ? 'input-error' : ''}`}
                                                 value={formData.name}
                                                 onChange={(e) => {
-                                                    setFormData({ ...formData, name: e.target.value });
-                                                    if (errors.name) setErrors({ ...errors, name: false });
+                                                    onFormDataChange({ ...formData, name: e.target.value });
+                                                    if (errors.name) onErrorsChange({ ...errors, name: false });
                                                 }}
                                                 disabled={status === 'loading'}
                                                 maxLength={50}
@@ -434,8 +278,8 @@ const ComingSoonContent = ({ onSplashComplete }: ComingSoonContentProps) => {
                                                 className={`glass-input ${errors.email ? 'input-error' : ''}`}
                                                 value={formData.email}
                                                 onChange={(e) => {
-                                                    setFormData({ ...formData, email: e.target.value });
-                                                    if (errors.email) setErrors({ ...errors, email: false });
+                                                    onFormDataChange({ ...formData, email: e.target.value });
+                                                    if (errors.email) onErrorsChange({ ...errors, email: false });
                                                 }}
                                                 disabled={status === 'loading'}
                                                 maxLength={100}
@@ -457,8 +301,8 @@ const ComingSoonContent = ({ onSplashComplete }: ComingSoonContentProps) => {
                                                     const val = e.target.value;
                                                     // Only allow digits, plus, hyphens, spaces, dots, and parentheses
                                                     const filtered = val.replace(/[^\d+\s\-().]/g, '');
-                                                    setFormData({ ...formData, phone: filtered });
-                                                    if (errors.phone) setErrors({ ...errors, phone: false });
+                                                    onFormDataChange({ ...formData, phone: filtered });
+                                                    if (errors.phone) onErrorsChange({ ...errors, phone: false });
                                                 }}
                                                 disabled={status === 'loading'}
                                                 maxLength={20}
@@ -466,7 +310,7 @@ const ComingSoonContent = ({ onSplashComplete }: ComingSoonContentProps) => {
                                         </motion.div>
 
                                         <motion.button
-                                            onClick={handleSubmit}
+                                            onClick={onSubmit}
                                             disabled={status === 'loading'}
                                             className={`join-waitlist-button ${status}`}
                                             variants={itemVariants}
@@ -519,88 +363,6 @@ const ComingSoonContent = ({ onSplashComplete }: ComingSoonContentProps) => {
                 )}
             </AnimatePresence>
 
-            {/* Sidebar Overlay + Panel */}
-            <AnimatePresence>
-                {sidebarOpen && (
-                    <>
-                        <motion.div
-                            className="sidebar-overlay"
-                            initial={{ opacity: 0 }}
-                            animate={{ opacity: 1 }}
-                            exit={{ opacity: 0 }}
-                            transition={{ duration: 0.3 }}
-                            onClick={() => setSidebarOpen(false)}
-                        />
-                        <motion.div
-                            className="sidebar-panel"
-                            initial={{ x: '100%' }}
-                            animate={{ x: 0 }}
-                            exit={{ x: '100%' }}
-                            transition={{ type: 'spring', stiffness: 300, damping: 30 }}
-                        >
-                            <div className="sidebar-content">
-                                <div className="sidebar-header">
-                                    <h2 className="sidebar-title">Menu</h2>
-                                    <button
-                                        className="sidebar-close"
-                                        onClick={() => setSidebarOpen(false)}
-                                        aria-label="Close menu"
-                                    >
-                                        <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-                                            <line x1="18" y1="6" x2="6" y2="18" />
-                                            <line x1="6" y1="6" x2="18" y2="18" />
-                                        </svg>
-                                    </button>
-                                </div>
-
-                                <nav className="sidebar-nav">
-                                    <button
-                                        className="sidebar-link discovery-call-link"
-                                        onClick={handleDiscoveryCall}
-                                    >
-                                        <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round">
-                                            <rect x="3" y="4" width="18" height="18" rx="2" ry="2" />
-                                            <line x1="16" y1="2" x2="16" y2="6" />
-                                            <line x1="8" y1="2" x2="8" y2="6" />
-                                            <line x1="3" y1="10" x2="21" y2="10" />
-                                        </svg>
-                                        <span>Book a Discovery Call</span>
-                                        <svg className="sidebar-link-arrow" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-                                            <polyline points="9 18 15 12 9 6" />
-                                        </svg>
-                                    </button>
-
-                                    <a
-                                        href={GOOGLE_FORM_URL}
-                                        target="_blank"
-                                        rel="noopener noreferrer"
-                                        className="sidebar-link"
-                                    >
-                                        <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round">
-                                            <path d="M21 11.5a8.38 8.38 0 0 1-.9 3.8 8.5 8.5 0 0 1-7.6 4.7 8.38 8.38 0 0 1-3.8-.9L3 21l1.9-5.7a8.38 8.38 0 0 1-.9-3.8 8.5 8.5 0 0 1 4.7-7.6 8.38 8.38 0 0 1 3.8-.9h.5a8.48 8.48 0 0 1 8 8v.5z" />
-                                        </svg>
-                                        <span>Contact Us</span>
-                                        <svg className="sidebar-link-arrow" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2" strokeLinecap="round" strokeLinejoin="round">
-                                            <polyline points="9 18 15 12 9 6" />
-                                        </svg>
-                                    </a>
-                                </nav>
-                            </div>
-
-                            <div className="sidebar-footer">
-                                <div className="sidebar-footer-divider" />
-                                <a href="mailto:connect@socialimpression.co" className="sidebar-email">
-                                    <svg width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.5" strokeLinecap="round" strokeLinejoin="round">
-                                        <path d="M4 4H20C21.1 4 22 4.9 22 6V18C22 19.1 21.1 20 20 20H4C2.9 20 2 19.1 2 18V6C2 4.9 2.9 4 4 4Z" />
-                                        <polyline points="22,6 12,13 2,6" />
-                                    </svg>
-                                    connect@socialimpression.co
-                                </a>
-                            </div>
-                        </motion.div>
-                    </>
-                )}
-            </AnimatePresence>
         </div>
     );
 };

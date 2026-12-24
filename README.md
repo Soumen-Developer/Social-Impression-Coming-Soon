@@ -50,7 +50,7 @@ Social Impression is a next-generation platform for musicians. This repository c
 
 ### Frontend Excellence
 
-- **React 18**: Component-based architecture for high performance.
+- **React 19 & Vite**: Component-based architecture with fast HMR and production bundling.
 - **TypeScript**: Full type safety for reliable and maintainable code.
 - **Framer Motion**: Powering all high-fidelity animations and transitions.
 - **Vanilla CSS3**: Custom-crafted design system without the overhead of heavy frameworks.
@@ -72,6 +72,9 @@ Social Impression is a next-generation platform for musicians. This repository c
 - [x] **Mobile First**: Pixel-perfect responsiveness across all screen sizes.
 - [x] **Success States**: Premium animated checkmark, custom 'SENDING' states and sliding success confirmation card.
 - [x] **Ultimate SEO**: JSON-LD Organization Schema, Open Graph tags, Twitter Cards, Canonical links, and advanced `.htaccess` GZIP/caching rules.
+- [x] **Encrypted Demo Video**: AES-128 HLS playback in a popup modal powered by `video.php` signed tokens.
+- [x] **Sidebar Tab Navigation & Haqdara Integration**: Shared slide-over drawer (`SidebarDrawer`) switching seamlessly between **Home** (`/`) and the embedded **Haqdara** microsite (`/haqdara`, plus `#l-...` and `#w-...` deep links) with isolated styling and audio/DOM lifecycle cleanup.
+- [x] **Automated CI/CD**: GitHub Actions lint/typecheck/build checks on PRs to `main` and automated SSH + `rsync` deployment to Hostinger on merges to `main`.
 
 ---
 
@@ -102,20 +105,79 @@ Social Impression is a next-generation platform for musicians. This repository c
    npm run dev
    ```
 
+4. **Lint, typecheck, and build**
+   ```bash
+   npm run lint
+   npx tsc -b
+   npm run build
+   ```
+
+---
+
+## 🎬 Encrypted Demo Video
+
+The sidebar's **Watch the Demo** opens a popup player. The video is streamed as AES-128 encrypted HLS (1080p / 720p / 480p). `public/video.php` hands out the decryption key only with a signed token that expires after 30 minutes and is issued only to pages on `socialimpression.co`.
+
+The video files, the key and the token secret are **never committed**: `video-build/` is git-ignored.
+
+**This blocks:** right-click "Save video" (there is no single file to save), downloading segments (useless without the key), copied links (they expire), and embedding on other sites.
+**It can't block:** screen recording.
+
+### 1. Encode + encrypt (once per new video)
+
+```bash
+scripts/encrypt-demo-video.sh "/path/to/demo.mp4"   # needs ffmpeg; ~1.5x the video length on an M3
+```
+
+Output goes to `video-build/`:
+
+- `demo/v1/`: encrypted segments, playlists and `poster.jpg`. This is what you upload.
+- `secrets.env`: `VIDEO_KEY_HEX` and `VIDEO_TOKEN_SECRET`. Keep it private.
+
+### 2. Upload to Hostinger (once, not on every deploy)
+
+1. Upload the folder `video-build/demo/` to `public_html/demo/` with FTP (FileZilla); the result is `public_html/demo/v1/...`.
+2. Add the two lines from `video-build/secrets.env` to **`public_html/.env` on the server only**. Do not put them in `.env.production` or the deploy zip: the repo is public.
+3. Deploy the site as usual (the build contains `video.php`).
+
+### 3. Local testing
+
+```bash
+set -a; source video-build/secrets.env; set +a
+php -S localhost:8001 -t public scripts/php-dev-router.php   # terminal 1
+npm run dev                                                 # terminal 2
+```
+
+---
+
+## 🎵 Haqdara Tab & CI/CD
+
+- **Embedded Haqdara Microsite (`Haqdara_Website/`)**: Accessible directly from the sidebar drawer's **Haqdara** option (`/haqdara`) or shared Haqnama/quiz hash links (`#l-...`, `#w-...`). Runs in preview mode by default; set repository variable `VITE_SHEET_URL` (connected to `Haqdara_Website/sheet/Code.gs`) to enable live Google Sheet persistence.
+- **GitHub Actions CI (`.github/workflows/ci.yml`)**: Runs `npm ci`, `npm run lint`, `npx tsc -b`, and `npm run build` on pull requests targeting `main`.
+- **Hostinger CD (`.github/workflows/deploy-hostinger.yml`)**: Builds `dist/` and deploys over SSH + `rsync` on pushes/merges to `main`, excluding server-managed `/.env`, `/demo/`, `/submit_contact.php`, `/debug_log.txt`, `/test_email.php`, `/.well-known/`, and `/cgi-bin/`.
+  - Required GitHub Secrets: `HOSTINGER_HOST`, `HOSTINGER_USER`, `HOSTINGER_SSH_KEY` (plus `HOSTINGER_SSH_PASSPHRASE` when the key uses a passphrase, and optional `HOSTINGER_PORT` / `HOSTINGER_TARGET_DIR`).
+
 ---
 
 ## 📁 Project Structure
 
 ```text
-src/
-├── assets/              # SVG, Images, and Design References
-│   └── refrence/        # Design source files and mockups
-├── components/          # Modular React Components
-│   ├── ComingSoon/      # Main layout and hero content
-│   ├── Intro/           # Premium branding intro animation
-│   └── Waitlist/        # Glassmorphic form and submission logic
-├── App.tsx              # Application orchestration
-└── index.css            # Global theme and design tokens
+├── .github/workflows/   # PR lint/build CI and main-branch Hostinger CD
+├── Haqdara_Website/     # Embedded Haqdara microsite (components, WebGL/audio libs, Apps Script)
+├── public/              # Static SEO assets, .htaccess SPA fallback, PHP handlers (geo, video)
+├── scripts/             # AES-128 HLS video encryption & local PHP dev router
+├── src/
+│   ├── assets/          # SVG, Images, and Design References
+│   │   └── refrence/    # Design source files and mockups
+│   ├── components/
+│   │   ├── ComingSoon/  # Main landing hero, waitlist form, and footer
+│   │   ├── DemoVideo/   # Encrypted HLS video player modal
+│   │   ├── Haqdara/     # Embedded Haqdara wrapper & self-hosted font CSS
+│   │   ├── Intro/       # Premium branding intro animation
+│   │   └── Sidebar/     # Shared slide-over drawer (Home, Haqdara, Discovery Call, Demo)
+│   ├── App.tsx          # Root tab routing, deep-link sync, and shared state
+│   └── index.css        # Global theme and design tokens
+└── AGENTS.md            # Deep-dive architecture, CSS invariants, and ops guide for agents
 ```
 
 ---
