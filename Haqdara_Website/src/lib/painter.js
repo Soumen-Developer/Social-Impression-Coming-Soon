@@ -28,7 +28,7 @@ export async function drawStoryCard(c,{me,them,photo,art,title,settings:C}){
   else fit('Haqdara',1155,108,'#172230',780);
   fit([me,them].filter(Boolean).join(' & ')||'A song for you',1257,76,'#172230',780);
   fit(C.release>Date.now()?dateText(C.release):C.release?'Out now':'Coming soon',1339,50,'#8c2f1e',780);
-  fit('Yogiraj Pore',1505,60,'#ffd58c');
+  fit('Love From Yogiraj Pore',1505,60,'#ffd58c');
 }
 
 // the Haqnama. seal: 0 none, 1 pressed, above 1 still coming down
@@ -65,7 +65,7 @@ export async function drawQuizCard(c,{from,to,n,verdict,title}){const x=c.getCon
   x.fillStyle='#e8944a';x.beginPath();x.arc(0,0,178,0,7);x.fill();x.restore();mid(n+'%',895,150,'#172230',310);
   x.fillStyle='#f0c288';x.beginPath();x.roundRect(110,1290,860,250,16);x.fill();x.fillStyle='#d9685a';x.fillRect(110,1508,860,18);
   mid(`${to} ka ${from} par haq`,1386,72,'#172230',800);mid(verdict,1466,46,'#8c2f1e',800);
-  const t=title;if(t.naturalWidth){const h=112,w=h*t.naturalWidth/t.naturalHeight;x.drawImage(t,540-w/2,1572,w,h)}else mid('Haqdara',1650,80,'#ffd58c');mid('Yogiraj Pore',1725,40,'#ffeccd');
+  const t=title;if(t.naturalWidth){const h=112,w=h*t.naturalWidth/t.naturalHeight;x.drawImage(t,540-w/2,1572,w,h)}else mid('Haqdara',1650,80,'#ffd58c');mid('Love From Yogiraj Pore',1725,40,'#ffeccd');
   c.setAttribute('aria-label',`Card: ${to} ka ${from} par ${n}% haq hai. ${verdict}`)}
 
 // printed on the record

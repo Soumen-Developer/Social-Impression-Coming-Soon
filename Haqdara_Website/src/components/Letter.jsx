@@ -4,11 +4,11 @@ import { usePage } from '../lib/page.js'
 import { api, PREVIEW } from '../lib/store.js'
 import { drawStoryCard } from '../lib/painter.js'
 import { savePicture, sharePicture } from '../lib/share.js'
-import { ease, goTo, still } from '../lib/util.js'
+import { ease, goTo, isEmail, still } from '../lib/util.js'
 import Ink from './Ink.jsx'
 
 export default function Letter() {
-  const { me, setMe, settings } = usePage()
+  const { me, setMe, email, setEmail, settings } = usePage()
   const section = useRef(null), [joined, setJoined] = useState(false)
   // the paper unfolds towards you
   const { scrollYProgress } = useScroll({ target: section, offset: ['start 0.95', 'start 0.2'] })
@@ -18,18 +18,18 @@ export default function Letter() {
     <section className="desk" id="khat" ref={section}>
       <Ink as="h2">A letter for you</Ink>
       <motion.div className="khat" style={{ transform }}>
-        {joined ? <Joined presave={settings.presave} /> : <Form me={me} setMe={setMe} onDone={() => { setJoined(true); goTo('khat') }} />}
+        {joined ? <Joined presave={settings.presave} /> : <Form me={me} setMe={setMe} email={email} setEmail={setEmail} onDone={() => { setJoined(true); goTo('khat') }} />}
       </motion.div>
     </section>
   )
 }
 
-function Form({ me, setMe, onDone }) {
-  const [email, setEmail] = useState(''), [trap, setTrap] = useState(''), [busy, setBusy] = useState(false), [err, setErr] = useState(PREVIEW ? 'Preview page: emails are not saved yet.' : '')
+function Form({ me, setMe, email, setEmail, onDone }) {
+  const [trap, setTrap] = useState(''), [busy, setBusy] = useState(false), [err, setErr] = useState(PREVIEW ? 'Preview page: emails are not saved yet.' : '')
   const box = useRef(null)
   const send = async e => {
     e.preventDefault(); setErr('')
-    if (!/^[^\s@]+@[^\s@]+\.[^\s@]{2,}$/.test(email.trim())) { setErr('Please check your email, like name@email.com'); box.current.focus(); return }
+    if (!isEmail(email)) { setErr('Please check your email, like name@email.com'); box.current.focus(); return }
     setBusy(true)
     try {
       const j = await api('', { email: email.trim(), name: me.trim(), website: trap })

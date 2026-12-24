@@ -4,15 +4,17 @@ import { flushSync } from 'react-dom'
 import { usePage } from '../lib/page.js'
 import { api, PREVIEW } from '../lib/store.js'
 import { hex, lock } from '../lib/lock.js'
-import { copyText, sharePicture } from '../lib/share.js'
-import { dateText, recall, remember, still } from '../lib/util.js'
+import { copyText, pageUrl, sharePicture, whatsapp } from '../lib/share.js'
+import { dateText, isEmail, recall, remember, still } from '../lib/util.js'
 import Ink from './Ink.jsx'
 import SignaturePad from './SignaturePad.jsx'
 import Deed from './Deed.jsx'
 
 const HAQ = ['my heart', 'my playlists', 'my hoodies', 'the last bite', 'my late night calls']
 export const keepLetter = o => remember('hq_letters', [o, ...recall('hq_letters', []).filter(k => k.id !== o.id)].slice(0, 8))
-const linkTo = s => `${location.href.split('#')[0]}#l-${s.id}-${s.k}`
+const linkTo = s => `${pageUrl()}#l-${s.id}-${s.k}`
+
+const BAD = { email: ['Please check your email, like name@email.com', 'hMail'], phone: ['Please check your WhatsApp number, or leave it empty.', 'hPhone'] }
 
 // the card leans towards the pointer and catches the light
 function Lean({ children }) {
@@ -24,32 +26,29 @@ function Lean({ children }) {
 }
 
 export default function Haqnama() {
-  const { me, setMe, them, setThem, settings } = usePage()
-  const [choice, setChoice] = useState(0), [own, setOwn] = useState(''), [sig, setSig] = useState([]), [note, setNote] = useState('')
+  const { me, setMe, them, setThem, email, setEmail, settings } = usePage()
+  const [choice, setChoice] = useState(0), [own, setOwn] = useState(''), [sig, setSig] = useState([]), [note, setNote] = useState(''), [phone, setPhone] = useState(''), [trap, setTrap] = useState('')
   const [err, setErr] = useState(''), [busy, setBusy] = useState(false), [sent, setSent] = useState(null), [msg, setMsg] = useState('')
   const card = useRef(null), form = useRef(null), letters = recall('hq_letters', []).filter(k => /^[0-9a-f]{32}$/.test(k.id) && /^[0-9a-f]{32}$/.test(k.k))
   const over = choice === HAQ.length ? own.trim() : HAQ[choice]
   const draft = useMemo(() => ({ from: me.trim(), to: them.trim(), over, sig }), [me, them, over, sig])
 
+  const complain = ([text, id]) => { setErr(text); const el = document.getElementById(id); el.focus(); el.scrollIntoView({ block: 'center' }) }
   const seal = async e => {
     e.preventDefault()
-    const miss = !draft.from ? ['Write your name first.', 'hFrom'] : !draft.to ? ['Write who it is for.', 'hTo'] : !over ? ['Write what you are giving them haq over.', 'hOwn'] : !sig.length ? ['Sign the Haqnama with your finger.', 'hPad'] : !note.trim() ? ['Write your secret letter.', 'hNote'] : null
-    if (miss) { setErr(miss[0]); const el = document.getElementById(miss[1]); el.focus(); el.scrollIntoView({ block: 'center' }); return }
+    const miss = !draft.from ? ['Write your name first.', 'hFrom'] : !draft.to ? ['Write who it is for.', 'hTo'] : !over ? ['Write what you are giving them haq over.', 'hOwn'] : !sig.length ? ['Sign the Haqnama with your finger.', 'hPad'] : !note.trim() ? ['Write your secret letter.', 'hNote'] : !isEmail(email) ? BAD.email : phone.trim() && !/^\+?[0-9\s\-().]{10,20}$/.test(phone.trim()) ? BAD.phone : null
+    if (miss) return complain(miss)
     setErr(''); setBusy(true)
     try {
       const k = hex(crypto.getRandomValues(new Uint8Array(16)))
-      const j = await api('', { do: 'seal', deed: await lock(k, draft), note: await lock(k, note.trim()) })
+      const j = await api('', { do: 'seal', deed: await lock(k, draft), note: await lock(k, note.trim()), k, name: draft.from, email: email.trim(), phone: phone.trim(), website: trap })
+      if (BAD[j.error]) { setBusy(false); return complain(BAD[j.error]) }
       if (!j.ok || !/^[0-9a-f]{32}$/.test(j.id)) throw Error('not sealed')
       if (!PREVIEW) keepLetter({ id: j.id, k, who: draft.to, sent: 1 })
-      flushSync(() => setSent({ ...draft, id: j.id, k })) // the page settles first, then we scroll to the seal
+      flushSync(() => setSent({ ...draft, id: j.id, k, email: email.trim() })) // the page settles first, then we scroll to the seal
       await card.current.press(draft)
     } catch { setErr('It was not sealed. Please try again.') }
     setBusy(false)
-  }
-  const send = async () => {
-    const text = `${sent.to}, I have dedicated Haqdara to you. Open your Haqnama:`, url = linkTo(sent)
-    if (PREVIEW) return setMsg('Preview: sending works once the page is connected.')
-    try { if (navigator.share) await navigator.share({ text, url }); else window.open('https://wa.me/?text=' + encodeURIComponent(`${text} ${url}`), '_blank', 'noopener') } catch (e) { if (e?.name !== 'AbortError') setMsg('Sharing did not open. Copy the link instead.') }
   }
   const opens = settings.release > Date.now() ? 'on ' + dateText(settings.release) : settings.release ? 'right away' : 'the day Haqdara is out'
 
@@ -69,14 +68,18 @@ export default function Haqnama() {
             </fieldset>
             <div className="pad" style={{ width: '100%' }}><label htmlFor="hPad">Sign with your finger</label><SignaturePad id="hPad" value={sig} onChange={setSig} /><button type="button" className="line" onClick={() => setSig([])}>Clear signature</button></div>
             <label htmlFor="hNote">Your secret letter<textarea id="hNote" rows={5} maxLength={600} placeholder="What you never said out loud" value={note} onChange={e => setNote(e.target.value)} /><small>It is locked with your link. Only someone with that link can read it, and only after Haqdara is out.</small></label>
+            <label htmlFor="hMail">Your email<input id="hMail" type="email" maxLength={255} autoComplete="email" inputMode="email" placeholder="name@email.com" value={email} onChange={e => setEmail(e.target.value)} /><small>I will email you the private link, so you do not lose it.</small></label>
+            <label htmlFor="hPhone">Your WhatsApp number (optional)<input id="hPhone" type="tel" maxLength={20} autoComplete="tel" inputMode="tel" placeholder="+91 98765 43210" value={phone} onChange={e => setPhone(e.target.value)} /><small>Your name, email and number are saved with Social Impression. Their name and your letter stay locked.</small></label>
+            <label className="trap" aria-hidden="true">Website<input tabIndex={-1} autoComplete="off" value={trap} onChange={e => setTrap(e.target.value)} /></label>
             {err && <p className="warn" role="alert">{err}</p>}
             <button className="go" disabled={busy}>{busy ? 'Sealing your promise' : 'Seal my promise'}</button>
           </form>
         ) : (
           <motion.div className="sealed" initial={{ opacity: 0, y: 24 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: .5, ease: [.23, 1, .32, 1] }}>
             <h2>Sealed</h2>
-            <p>Send this link to {sent.to}. They can sign the Haqnama now. Your letter opens for them {opens}. Keep the link safe, because nobody can recover it.</p>
-            <button type="button" className="go" onClick={send}>Send it to {sent.to}</button>
+            <p>Send this link to {sent.to}. They can sign the Haqnama now. Your letter opens for them {opens}. {PREVIEW ? 'Keep the link safe, because nobody can recover it.' : `I am also emailing the link to ${sent.email}. Check spam if you do not see it.`}</p>
+            {PREVIEW ? <button type="button" className="go" onClick={() => setMsg('Preview: sending works once the page is connected.')}>Send it to {sent.to}</button>
+              : <a className="btn go" target="_blank" rel="noopener" href={whatsapp(`${sent.to}, I have dedicated Haqdara to you. Open your Haqnama: ${linkTo(sent)}`)}>Send it to {sent.to} on WhatsApp</a>}
             <button type="button" className="line" onClick={async () => setMsg(PREVIEW ? 'Preview: this link works once the page is connected.' : await copyText(linkTo(sent)))}>Copy the link</button>
             <button type="button" className="line" onClick={async () => setMsg(await sharePicture(card.current.canvas, 'Haqnama'))}>Share the Haqnama to Story</button>
             {PREVIEW && <button type="button" className="line" onClick={() => { location.hash = `l-${sent.id}-${sent.k}` }}>Preview: see what they will see</button>}

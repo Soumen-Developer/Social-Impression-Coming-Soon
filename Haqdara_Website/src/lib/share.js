@@ -1,4 +1,10 @@
-// Saving and sharing the pictures people make
+// Links people send, and saving and sharing the pictures they make
+
+// Inside socialimpression.co the page is always /haqdara, so links stay clean and show the Haqdara preview
+export const pageUrl = () => location.origin + (document.documentElement.classList.contains('haqdara-active') ? '/haqdara' : location.pathname)
+// opens WhatsApp with the message ready; the person picks who gets it
+export const whatsapp = text => 'https://wa.me/?text=' + encodeURIComponent(text)
+
 const blobOf = canvas => new Promise((ok, no) => canvas.toBlob(b => (b ? ok(b) : no(Error('no picture'))), 'image/png'))
 
 export async function savePicture(canvas, name) {

@@ -1,0 +1,123 @@
+{
+  "home": {
+    "lang": "en",
+    "title": "Social Impression | Coming Soon for Next-Gen Musicians",
+    "description": "Calling all next-gen musicians! Social Impression is a new platform built to take your music to new highs. Join the waitlist for early access.",
+    "themeColor": "#230441",
+    "canonical": "https://socialimpression.co/",
+    "appleTouchIcon": "/apple-touch-icon.png",
+    "ogType": "website",
+    "ogUrl": "https://socialimpression.co/",
+    "ogTitle": "Social Impression | Coming Soon for Next-Gen Musicians",
+    "ogDescription": "We know the late nights and the endless edits. Your music deserves more. Join the Social Impression waitlist for early access.",
+    "ogImage": "https://socialimpression.co/og-image.jpg",
+    "ogImageAlt": "Social Impression logo with the line 'Your music deserves more.' Coming soon, join the waitlist.",
+    "twitterTitle": "Social Impression | Coming Soon for Next-Gen Musicians",
+    "twitterDescription": "We know the late nights and the endless edits. Your music deserves more. Join the Social Impression waitlist for early access.",
+    "jsonLd": {
+      "@context": "https://schema.org",
+      "@graph": [
+        {
+          "@type": "Organization",
+          "@id": "https://socialimpression.co/#organization",
+          "name": "Social Impression",
+          "url": "https://socialimpression.co/",
+          "logo": {
+            "@type": "ImageObject",
+            "url": "https://socialimpression.co/logo-512.png",
+            "width": 512,
+            "height": 512
+          },
+          "image": "https://socialimpression.co/og-image.jpg",
+          "description": "Social Impression is a new platform built to take next-gen musicians' music to new highs.",
+          "email": "connect@socialimpression.co",
+          "contactPoint": {
+            "@type": "ContactPoint",
+            "contactType": "customer support",
+            "email": "connect@socialimpression.co",
+            "availableLanguage": "English"
+          }
+        },
+        {
+          "@type": "WebSite",
+          "@id": "https://socialimpression.co/#website",
+          "name": "Social Impression",
+          "url": "https://socialimpression.co/",
+          "inLanguage": "en",
+          "publisher": { "@id": "https://socialimpression.co/#organization" }
+        }
+      ]
+    }
+  },
+  "haqdara": {
+    "lang": "hi-Latn",
+    "title": "Haqdara by Yogiraj Pore | Social Impression",
+    "description": "Yogiraj Pore ka naya gaana, Haqdara (produced by Suprit Chakraborty). Apna email chhodo, Haqnama seal karo, aur sabse pehle suno.",
+    "themeColor": "#141e2a",
+    "canonical": "https://socialimpression.co/haqdara",
+    "icon": "/haqdara-favicon.svg",
+    "appleTouchIcon": "/haqdara-apple-touch-icon.png",
+    "ogType": "website",
+    "ogUrl": "https://socialimpression.co/haqdara",
+    "ogTitle": "Haqdara by Yogiraj Pore",
+    "ogDescription": "Ek gaana, tumhare naam. Yogiraj Pore ka naya gaana, Haqdara — sabse pehle suno.",
+    "ogImage": "https://socialimpression.co/haqdara-og.jpg",
+    "ogImageAlt": "Haqdara by Yogiraj Pore — artwork featuring a couple on a vinyl record with guitar, sunflower, and cassette.",
+    "twitterTitle": "Haqdara by Yogiraj Pore | Social Impression",
+    "twitterDescription": "Ek gaana, tumhare naam. Yogiraj Pore ka naya gaana, Haqdara — sabse pehle suno.",
+    "jsonLd": {
+      "@context": "https://schema.org",
+      "@graph": [
+        {
+          "@type": "WebPage",
+          "@id": "https://socialimpression.co/haqdara#webpage",
+          "url": "https://socialimpression.co/haqdara",
+          "name": "Haqdara by Yogiraj Pore | Social Impression",
+          "description": "Yogiraj Pore ka naya gaana, Haqdara (produced by Suprit Chakraborty). Apna email chhodo, Haqnama seal karo, aur sabse pehle suno.",
+          "inLanguage": "hi-Latn",
+          "isPartOf": { "@id": "https://socialimpression.co/#website" },
+          "primaryImageOfPage": {
+            "@type": "ImageObject",
+            "url": "https://socialimpression.co/haqdara-og.jpg",
+            "width": 1200,
+            "height": 630
+          },
+          "mainEntity": { "@id": "https://socialimpression.co/haqdara#recording" }
+        },
+        {
+          "@type": "MusicRecording",
+          "@id": "https://socialimpression.co/haqdara#recording",
+          "name": "Haqdara",
+          "url": "https://socialimpression.co/haqdara",
+          "image": "https://socialimpression.co/haqdara-og.jpg",
+          "byArtist": {
+            "@type": "MusicGroup",
+            "name": "Yogiraj Pore",
+            "sameAs": "https://open.spotify.com/artist/0LkRQvoXzFq9vtfY2kPjXH"
+          },
+          "producer": {
+            "@type": "Person",
+            "name": "Suprit Chakraborty"
+          }
+        },
+        {
+          "@type": "BreadcrumbList",
+          "itemListElement": [
+            {
+              "@type": "ListItem",
+              "position": 1,
+              "name": "Social Impression",
+              "item": "https://socialimpression.co/"
+            },
+            {
+              "@type": "ListItem",
+              "position": 2,
+              "name": "Haqdara",
+              "item": "https://socialimpression.co/haqdara"
+            }
+          ]
+        }
+      ]
+    }
+  }
+}

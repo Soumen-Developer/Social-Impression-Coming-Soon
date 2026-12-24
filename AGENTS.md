@@ -11,7 +11,9 @@ This repository holds the **Social Impression** coming-soon/waitlist application
 | Path | Role | Stack / Notes |
 |---|---|---|
 | [index.html](index.html), [src/main.tsx](src/main.tsx) | Host Vite entry | React 19, TypeScript (`~5.9.3`), Vite 7, Framer Motion 12, Vanilla CSS |
-| [src/App.tsx](src/App.tsx) | Root orchestrator | Tab routing (`'home' \| 'haqdara'`), lifted waitlist/toast/modal state, deep-link sync |
+| [vite.config.ts](vite.config.ts) | Vite config & prerender | PHP dev proxies + `haqdaraSeoHtmlPlugin()` emitting `dist/haqdara.html` from `src/utils/routeSeo.json` |
+| [src/App.tsx](src/App.tsx) | Root orchestrator | Tab routing (`'home' \| 'haqdara'`), lifted waitlist/toast/modal state, deep-link & SEO sync |
+| [src/utils/seo.ts](src/utils/seo.ts) | Route SEO sync | Updates title, `lang`, canonical, icons, OG/Twitter tags, and `#route-jsonld` from `routeSeo.json` |
 | [src/components/Sidebar/](src/components/Sidebar/SidebarDrawer.tsx) | Shared slide-over drawer | `SidebarDrawer.tsx` + `SidebarDrawer.css` (`Home`, `Haqdara`, Discovery Call, Watch Demo, Contact Us) |
 | [src/components/Intro/IntroAnimation.tsx](src/components/Intro/IntroAnimation.tsx) | Splash sequence | 4.5s intro animation gated by `sessionStorage` (`social_impression_intro_shown`, `social_impression_content_shown`) |
 | [src/components/ComingSoon/ComingSoonContent.tsx](src/components/ComingSoon/ComingSoonContent.tsx) | Home waitlist view | Waitlist form, rotating subheadings, `.premium-header`, footer |
@@ -41,7 +43,15 @@ This repository holds the **Social Impression** coming-soon/waitlist application
 ### Haqdara Microsite Internals (`Haqdara_Website/src/`)
 - `App.jsx` provides `Page` context (`src/lib/page.js`) and `<MotionConfig reducedMotion="user">` around `<main id="main">`.
 - Sections in order: `Thread` (SVG path tracking `#main` & `window.scrollY`), `RecordButton` (`.sound` fixed button + `.bajao` inline controls), `Film` (`640svh` WebGL canvas via `film.js` + `shader.js` with `5` stops, client-only photo upload `photo.js`, `Cassette` countdown), `Gift` (AES-GCM decryption via `lock.js` for `#l-...` links, `SignaturePad` + `Deed` + `burst.js` petals), `Letter` (waitlist + `1080x1920` canvas Story PNG via `painter.js`), `Haqnama` (create & encrypt deed, sticky `card3` preview, saves up to 8 links in `localStorage` `hq_letters`), `Quiz` (`tiny.js` base62 `#w-...` token + `RecordMeter`), and `Finale`.
-- `store.js`: reads `VITE_SHEET_URL`; when empty, `PREVIEW = true` runs cleanly in-memory using `DEFAULTS` (`release`, `follow`).
+- `store.js`: uses `VITE_HAQDARA_API` (set to `/haqdara.php` by `define` in `vite.config.ts`), then `VITE_SHEET_URL`. Only a standalone build with neither runs in in-memory `PREVIEW` mode.
+- `share.js`: `pageUrl()` builds every shared link as `<origin>/haqdara#...`; `whatsapp()` opens `wa.me` so the person picks the contact.
+- Effects must not return `scrollIntoView(...)`: it returns a promise in current Chrome and React crashes calling it as a cleanup. Use braces.
+
+### Haqdara backend (`public/haqdara.php`)
+- `GET` settings, `GET ?l=<id>`, `POST do:seal`, `POST do:sign`, `POST {email,name}`. Same request format as `Haqdara_Website/sheet/Code.gs`, which stays for standalone use only (no Haqnama leads, no emails).
+- SQLite plus `log.txt` in `haqdara-data/`, one level above the web root (`HAQDARA_DATA_DIR` overrides). Never put it inside `public_html`: `rsync --delete` would remove it.
+- After replying, it sends the lead to `GOOGLE_SHEET_URL` (retried on later posts until `status: success`), then the themed email through the shared `SMTP_*` mailbox.
+- **Privacy rules**: the link key `k` is used only to build the sender's email and must never be stored or logged. The other person's name and the letter must never reach the sheet. The letter is returned only after `HAQDARA_RELEASE`.
 
 ---
 
@@ -86,7 +96,8 @@ Do **not** violate these invariants when editing styles or components:
 
 ### Hostinger Server Layout & `.htaccess`
 - Production web root: `/home/u498106727/domains/socialimpression.co/public_html` (`88.223.85.175`, SSH port `65002`, user `u498106727`).
-- [public/.htaccess](public/.htaccess) forces HTTPS + non-www canonical URLs, routes unknown paths (such as `/haqdara`) to `/index.html`, blocks `.env`, `debug_log.txt`, `.example`, `.m3u8`, `.key`, `.hex`, and `PHPMailer/*.php`, and marks `.ts` segments + hashed assets immutable.
+- [public/.htaccess](public/.htaccess) forces HTTPS + non-www canonical URLs, serves `/haqdara.html` directly for `/haqdara` (`HTTP 200` static SEO shell without directory-slash redirect), routes other unknown paths to `/index.html`, blocks `.env`, `debug_log.txt`, `.example`, `.m3u8`, `.key`, `.hex`, and `PHPMailer/*.php`, and marks `.ts` segments + hashed assets immutable.
+- [public/sitemap.xml](public/sitemap.xml) lists both `https://socialimpression.co/` and `https://socialimpression.co/haqdara`, while `public/haqdara-og.jpg`, `public/haqdara-favicon.svg`, and `public/haqdara-apple-touch-icon.png` serve Haqdara's route-level social/icon assets.
 - **Server-only files preserved on Hostinger** (never commit to git, never delete during `rsync`):
   - `.env` (contains `VIDEO_KEY_HEX`, `VIDEO_TOKEN_SECRET`, SMTP credentials)
   - `demo/` (~880 MB encrypted HLS segments)
@@ -104,18 +115,17 @@ Do **not** violate these invariants when editing styles or components:
 
 ### CI/CD Workflows
 - **[.github/workflows/ci.yml](.github/workflows/ci.yml)** (`CI - Lint & Build`): Triggers on `pull_request` targeting `main` (+ `workflow_dispatch`); runs `npm ci`, `npm run lint`, `npx tsc -b`, `npm run build`.
-- **[.github/workflows/deploy-hostinger.yml](.github/workflows/deploy-hostinger.yml)** (`CD - Deploy to Hostinger`): Triggers on `push` to `main` (+ `workflow_dispatch`); re-verifies lint/typecheck/build (reads optional `vars.VITE_SHEET_URL`), unlocks `HOSTINGER_SSH_KEY` with optional `HOSTINGER_SSH_PASSPHRASE` via `ssh-agent` + `SSH_ASKPASS`, and `rsync -avz --delete`s `dist/` while excluding `/.env`, `/demo/`, `/submit_contact.php`, `/debug_log.txt`, `/test_email.php`, `/.well-known/`, and `/cgi-bin/`.
+- **[.github/workflows/deploy-hostinger.yml](.github/workflows/deploy-hostinger.yml)** (`CD - Deploy to Hostinger`): Triggers on `push` to `main` (+ `workflow_dispatch`); re-verifies lint/typecheck/build, unlocks `HOSTINGER_SSH_KEY` with optional `HOSTINGER_SSH_PASSPHRASE` via `ssh-agent` + `SSH_ASKPASS`, and `rsync -avz --delete`s `dist/` while excluding `/.env`, `/demo/`, `/submit_contact.php`, `/debug_log.txt`, `/test_email.php`, `/.well-known/`, and `/cgi-bin/`.
 - Configured GitHub Secrets (`Soumen-Developer/Social-Impression-Coming-Soon`): `HOSTINGER_HOST`, `HOSTINGER_PORT`, `HOSTINGER_USER`, `HOSTINGER_TARGET_DIR`, `HOSTINGER_SSH_KEY`.
 
 ---
 
 ## 6. Current Status & Next Working Requirements
 
-- **Active Branch / PR**: `feat/seo-and-encrypted-demo-video` → PR `#1` targeting `main` (`CI - Lint & Build` passing).
+- **Active Branch / PR**: `feat/haqdara-seo` targeting `main`. PR `#1` is merged and deployed (24 Dec 2026).
 - **Immediate Deployment Checklist**:
-  1. Add **`HOSTINGER_SSH_PASSPHRASE`** in GitHub Repository Secrets (required because `~/.ssh/hostinger_ed25519` is passphrase-protected) before merging PR `#1` to `main`.
-  2. Confirm `rsync` is installed on Hostinger (`ssh -i ~/.ssh/hostinger_ed25519 -p 65002 u498106727@88.223.85.175 "rsync --version | head -n 1"`).
-  3. Optionally configure `VITE_SHEET_URL` as a GitHub Repository **Variable** (and deploy `Haqdara_Website/sheet/Code.gs`) to enable live Haqdara Google Sheet persistence instead of `PREVIEW` mode.
+  1. Fix the shared mail and sheet logins in the server `.env` (deploys never touch that file). On 24 Dec 2026 Google asked for a browser sign-in on the `SMTP_USER` mailbox, and every known Apps Script `/exec` URL answered 404, so `google_apps_script.js` needs a new deployment (access: Anyone) and `GOOGLE_SHEET_URL` its new URL. The waitlist and Haqdara use both.
+  2. After deploy, open `https://socialimpression.co/haqdara.php` and expect `"ok":true`.
 - **Technical Debt & Hardening Backlog (for future tasks)**:
   1. **Public repo `.env.production` audit**: The repo is public (`private: false`), and tracked `.env.production` currently contains `SMTP_*` keys alongside `VITE_*` keys. Audit `.env.production` and keep all sensitive credentials strictly in Hostinger `public_html/.env` (consider rotating any exposed values and trimming non-`VITE_` keys from `.env.production`).
   2. **Legacy unused code**: `src/components/Waitlist/WaitlistForm.tsx` / `WaitlistForm.css` and Vite starter classes in `src/App.css` (`.logo`, `.card`, `.read-the-docs`) are unused; remove only when explicitly requested.

@@ -152,7 +152,11 @@ npm run dev                                                 # terminal 2
 
 ## 🎵 Haqdara Tab & CI/CD
 
-- **Embedded Haqdara Microsite (`Haqdara_Website/`)**: Accessible directly from the sidebar drawer's **Haqdara** option (`/haqdara`) or shared Haqnama/quiz hash links (`#l-...`, `#w-...`). Runs in preview mode by default; set repository variable `VITE_SHEET_URL` (connected to `Haqdara_Website/sheet/Code.gs`) to enable live Google Sheet persistence.
+- **Embedded Haqdara Microsite (`Haqdara_Website/`)**: Accessible directly from the sidebar drawer's **Haqdara** option (`/haqdara`) or shared Haqnama/quiz hash links (`#l-...`, `#w-...`). Saving, signing, leads and emails go through `public/haqdara.php`.
+  - **Data**: SQLite in `haqdara-data/`, one level above `public_html` (created on first use, never deleted by deploys). Haqnamas are encrypted in the browser. `log.txt` in the same folder shows whether each lead reached the sheet and each email was sent.
+  - **Leads and emails**: use the same server `.env` values as the waitlist form (`SMTP_*`, `GOOGLE_SHEET_URL`). Leads the sheet refuses are kept and retried on later submissions.
+  - **Release day**: optional `HAQDARA_RELEASE`, `HAQDARA_PRESAVE`, `HAQDARA_LISTEN` and `HAQDARA_FOLLOW` in the server `.env`. No rebuild needed.
+  - **Check after a deploy**: `https://socialimpression.co/haqdara.php` answers `"ok":true`. A `503` means the data folder could not be created; set `HAQDARA_DATA_DIR`.
 - **GitHub Actions CI (`.github/workflows/ci.yml`)**: Runs `npm ci`, `npm run lint`, `npx tsc -b`, and `npm run build` on pull requests targeting `main`.
 - **Hostinger CD (`.github/workflows/deploy-hostinger.yml`)**: Builds `dist/` and deploys over SSH + `rsync` on pushes/merges to `main`, excluding server-managed `/.env`, `/demo/`, `/submit_contact.php`, `/debug_log.txt`, `/test_email.php`, `/.well-known/`, and `/cgi-bin/`.
   - Required GitHub Secrets: `HOSTINGER_HOST`, `HOSTINGER_USER`, `HOSTINGER_SSH_KEY` (plus `HOSTINGER_SSH_PASSPHRASE` when the key uses a passphrase, and optional `HOSTINGER_PORT` / `HOSTINGER_TARGET_DIR`).
@@ -164,7 +168,7 @@ npm run dev                                                 # terminal 2
 ```text
 ├── .github/workflows/   # PR lint/build CI and main-branch Hostinger CD
 ├── Haqdara_Website/     # Embedded Haqdara microsite (components, WebGL/audio libs, Apps Script)
-├── public/              # Static SEO assets, .htaccess SPA fallback, PHP handlers (geo, video)
+├── public/              # Static SEO assets, .htaccess SPA fallback, PHP handlers (geo, video, haqdara)
 ├── scripts/             # AES-128 HLS video encryption & local PHP dev router
 ├── src/
 │   ├── assets/          # SVG, Images, and Design References

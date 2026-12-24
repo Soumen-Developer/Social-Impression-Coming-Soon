@@ -37,8 +37,6 @@ jobs:
         run: npx tsc -b
 
       - name: Build
-        env:
-          VITE_SHEET_URL: ${{ vars.VITE_SHEET_URL }}
         run: npm run build
 
       - name: Deploy dist/ to Hostinger

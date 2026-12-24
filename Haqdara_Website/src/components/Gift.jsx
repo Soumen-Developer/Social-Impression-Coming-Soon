@@ -42,12 +42,13 @@ export default function Gift() {
 function Opened({ gift, section }) {
   const { d, id, k, mine } = gift, [sig2, setSig2] = useState(d.sig2), [sig, setSig] = useState([]), [busy, setBusy] = useState(false), [msg, setMsg] = useState('')
   const card = useRef(null), both = sig2.length > 0, deed = useMemo(() => ({ ...d, sig2 }), [d, sig2])
-  useLayoutEffect(() => section.current.scrollIntoView({ behavior: 'instant' }), [section])
+  useLayoutEffect(() => { section.current.scrollIntoView({ behavior: 'instant' }) }, [section]) // braces: scrollIntoView now returns a promise in Chrome, which React would call as a cleanup
   const accept = async () => {
     if (!sig.length) return setMsg('Sign with your finger first.')
     setBusy(true); setMsg('')
     try {
       const j = await api('', { do: 'sign', id, sig: await lock(k, sig) })
+      if (j.error === 'signed') { setMsg('This Haqnama is already signed. Refresh the page to see it.'); return setBusy(false) }
       if (!j.ok) throw Error('not signed')
       flushSync(() => setSig2(sig)); await card.current.press({ ...d, sig2: sig })
     } catch { setMsg('Your signature was not saved. Please try again.') }
