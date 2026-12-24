@@ -1,0 +1,20 @@
+.haqdara-root .haq{position:relative;padding:64px 16px 72px;background:linear-gradient(#7c3d22,#43202c 30%,#43202c 70%,#7c3d22);display:grid;justify-items:center;gap:22px}
+.haqdara-root .haq>*{position:relative;z-index:2}
+.haqdara-root .haq>h2,.haqdara-root .haq>p{text-align:center}
+.haqdara-root .make{width:min(100%,980px);display:grid;gap:30px;justify-items:center;align-items:start}
+.haqdara-root .make form{display:grid;gap:20px;width:min(100%,460px)}
+.haqdara-root .haq label,.haqdara-root .haq legend{font-weight:600;display:block}
+.haqdara-root .haq input[type=text],.haqdara-root .haq textarea{font:24px/1.35 var(--brush);width:100%;min-height:52px;margin-top:5px;padding:9px 13px;color:var(--ink);background:var(--paper);border:0;border-radius:8px;resize:vertical}
+.haqdara-root .haq ::placeholder{color:#17223099}
+.haqdara-root .haq small{display:block;font-weight:400;font-size:15px;margin-top:5px}
+.haqdara-root .haq fieldset{border:0;margin:0;padding:0}
+.haqdara-root .pick{display:flex;flex-wrap:wrap;gap:9px;margin:8px 0 4px}
+.haqdara-root .pick label{position:relative;font-weight:400}
+.haqdara-root .pick input{position:absolute;opacity:0;inset:0;width:100%;height:100%;margin:0;cursor:pointer}
+.haqdara-root .pick span{display:flex;align-items:center;min-height:44px;padding:6px 15px;border-radius:22px;box-shadow:inset 0 0 0 1.5px #ffeccd88}
+.haqdara-root .pick input:checked+span{background:var(--glow);color:var(--ink);box-shadow:none;font-weight:600}
+.haqdara-root .pick input:focus-visible+span{outline:3px solid var(--glow);outline-offset:3px}
+.haqdara-root .sealed{display:grid;gap:14px;width:min(100%,460px)}
+.haqdara-root .mine{list-style:none;margin:0;padding:0;display:flex;flex-wrap:wrap;gap:10px;justify-content:center}
+.haqdara-root .mine a{color:var(--glow);display:inline-flex;align-items:center;min-height:44px;padding:0 8px}
+@media(min-width:900px){.haqdara-root .make{grid-template-columns:1fr 1fr}.haqdara-root .make .deed{position:sticky;top:20px}}

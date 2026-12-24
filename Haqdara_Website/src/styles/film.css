@@ -1,0 +1,63 @@
+html.haqdara-active,.haqdara-root{--out:cubic-bezier(.23,1,.32,1);--inout:cubic-bezier(.77,0,.175,1)}
+.haqdara-root #thread{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;z-index:1}
+.haqdara-root #thread path{fill:none;stroke:#ffe3a6;stroke-width:2.5;stroke-linecap:round;opacity:.75}
+.haqdara-root .vh{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%);margin:0}
+.haqdara-root .film{position:relative;margin-bottom:-45vh;margin-bottom:-45svh;height:640vh;height:640svh}
+.haqdara-root .stage{position:sticky;top:0;height:100vh;height:100svh;overflow:hidden;background:var(--night)}
+.haqdara-root .art,.haqdara-root .art canvas,.haqdara-root .art img{position:absolute;inset:0;width:100%;height:100%}
+.haqdara-root .art img{object-fit:cover;object-position:50% 40%}
+html.gl .haqdara-root .art img{opacity:0}
+.haqdara-root .cap{position:absolute;z-index:3;left:max(5vw,20px);width:min(440px,calc(100% - 40px));bottom:14svh;display:grid;gap:14px;justify-items:start;visibility:hidden;opacity:0;text-shadow:0 2px 22px #0b1119cc}
+.haqdara-root .cap p{max-width:34ch}
+.haqdara-root .cap .tape{text-shadow:none}
+.haqdara-root .cap.open{bottom:7svh}
+.haqdara-root .vow{gap:20px}
+.haqdara-root .vow p{font:clamp(34px,4.5vw,64px)/1.06 var(--brush);color:var(--glow);max-width:11em;text-wrap:balance;padding:0 .12em .1em 0;-webkit-mask:linear-gradient(100deg,#000 45%,transparent 55%) var(--w,0%) 0/230% 100% no-repeat;mask:linear-gradient(100deg,#000 45%,transparent 55%) var(--w,0%) 0/230% 100% no-repeat}
+@media(orientation:landscape){.haqdara-root .lid{bottom:auto;top:24svh;left:7vw;width:min(25vw,400px);text-shadow:none}.haqdara-root .lid p{color:var(--ink);font-size:clamp(28px,3.9vw,58px)}.haqdara-root .last{left:auto;right:5vw;bottom:36svh;width:min(38vw,520px)}}
+.haqdara-root .who{font-size:clamp(18px,2vw,22px)}
+.haqdara-root #when{font-weight:600}
+.haqdara-root .go{background:var(--coral);color:#1d0d0a}
+.haqdara-root .btn,.haqdara-root button{transition:transform .16s var(--out),background-color .2s ease,box-shadow .2s ease}
+.haqdara-root .btn:active,.haqdara-root button:active{transform:scale(.97)}
+.haqdara-root .tape{width:min(100%,430px);background:#2b211f;border-radius:14px;padding:12px 12px 0;box-shadow:inset 0 2px 0 #6d5046,0 22px 40px #0007;color:var(--ink)}
+.haqdara-root .label{background:var(--paper);border-radius:7px;padding:10px 12px 12px;border-bottom:9px solid var(--coral);text-align:center}
+.haqdara-root .label .t{font:23px/1.15 var(--brush);border-bottom:1.5px solid #17223055;padding-bottom:4px;overflow-wrap:anywhere;max-width:none}
+.haqdara-root .count{display:grid;grid-template-columns:repeat(4,1fr);margin-top:9px}
+.haqdara-root .count b{display:block;font:400 clamp(38px,11vw,54px)/1 var(--brush);font-variant-numeric:tabular-nums}
+.haqdara-root .count span{font-size:14px;font-weight:600}
+.haqdara-root .big{font:36px/1.1 var(--brush);padding:12px 0 6px}
+.haqdara-root .win{display:flex;justify-content:space-between;align-items:center;margin:11px auto;width:76%;height:66px;border-radius:33px;background:#100c0b;padding:0 12px;position:relative;overflow:hidden}
+@keyframes hq-spin{to{transform:rotate(1turn)}}
+.haqdara-root .reel{width:44px;height:44px;border-radius:50%;background:var(--cream);position:relative;z-index:1;animation:hq-spin 5s linear infinite;flex:none;clip-path:circle(50%)}
+.haqdara-root .reel::before{content:"";position:absolute;inset:0;background:conic-gradient(#2b211f 0 20deg,transparent 0 60deg,#2b211f 0 80deg,transparent 0 120deg,#2b211f 0 140deg,transparent 0 180deg,#2b211f 0 200deg,transparent 0 240deg,#2b211f 0 260deg,transparent 0 300deg,#2b211f 0 320deg,transparent 0)}
+.haqdara-root .reel::after{content:"";position:absolute;inset:12px;border-radius:50%;background:#100c0b}
+.haqdara-root .wind{position:absolute;top:50%;width:100px;height:100px;margin:-50px;border-radius:50%;background:repeating-radial-gradient(circle,#5a3524 0 2px,#442719 3px 4px)}
+.haqdara-root .foot{width:62%;height:17px;margin:0 auto;background:#1c1514;clip-path:polygon(5% 0,95% 0,100% 100%,0 100%)}
+.haqdara-root .cue{position:absolute;z-index:3;right:max(5vw,20px);bottom:7svh;display:flex;align-items:center;gap:10px;font-size:15px;transition:opacity .4s}
+.haqdara-root .cue i{width:2px;height:46px;background:#ffeccd40;position:relative;overflow:hidden}
+.haqdara-root .cue i::after{content:"";position:absolute;inset:0;background:var(--glow);animation:hq-drop 2.2s var(--inout) infinite}
+@keyframes hq-drop{from{transform:translateY(-100%)}to{transform:translateY(100%)}}
+.haqdara-root .sound{position:fixed;z-index:20;right:16px;top:16px;min-height:44px;padding:8px 16px;font-size:15px;border-radius:22px;background:#141e2ab8;color:var(--cream);box-shadow:inset 0 0 0 1.5px #ffeccd66;gap:10px}
+.haqdara-root.haqdara-embedded .sound{top:16px;right:72px}
+.haqdara-root .bajao{background:#141e2a99;color:var(--cream);box-shadow:inset 0 0 0 1.5px #ffeccd88;gap:12px}
+.haqdara-root .snap{display:flex;flex-wrap:wrap;gap:10px}.haqdara-root .khat .snap button{flex:1 1 auto;width:auto}.haqdara-root .khat .snap small{flex-basis:100%}.haqdara-root .cap small{font-size:15px}
+.haqdara-root .flash{position:fixed;inset:0;z-index:40;background:#fff6e0;opacity:0;pointer-events:none}
+.haqdara-root .sound b,.haqdara-root .bajao b{width:18px;height:18px;border-radius:50%;background:radial-gradient(circle,#141e2a 0 12%,var(--sun) 14% 42%,#0d0a09 44%);box-shadow:0 0 0 1px #ffeccd55;position:relative}
+.haqdara-root .sound b::after,.haqdara-root .bajao b::after{content:"";position:absolute;left:8px;top:1px;width:2px;height:4px;background:var(--glow)}
+.haqdara-root .sound{transition:opacity .3s,transform .16s var(--out)}html.start .haqdara-root .sound{opacity:0;visibility:hidden}
+.haqdara-root .sound[aria-pressed=true] b,.haqdara-root .bajao[aria-pressed=true] b{animation:hq-spin 1.8s linear infinite}
+@media(max-width:900px){html.past .haqdara-root .sound span{display:none}html.past .haqdara-root .sound{padding:8px 13px}}
+.haqdara-root .ink{padding:0 .14em .12em}
+/* paper unfolding and ink reveals, only once the script is running */
+html.js .haqdara-root .ink{-webkit-mask:linear-gradient(100deg,#000 45%,transparent 55%) 100% 0/230% 100% no-repeat;mask:linear-gradient(100deg,#000 45%,transparent 55%) 100% 0/230% 100% no-repeat;transition:-webkit-mask-position 1.3s var(--inout),mask-position 1.3s var(--inout)}
+html.js .haqdara-root .ink.in{-webkit-mask-position:0 0;mask-position:0 0}
+html.js .haqdara-root .khat{transform-origin:50% 0;will-change:transform}
+.haqdara-root .card3{position:relative;width:min(100%,370px);border-radius:12px;transition:transform .5s var(--out)}
+.haqdara-root .card3 .deed{width:100%}
+.haqdara-root .card3::after{content:"";position:absolute;inset:0;border-radius:12px;pointer-events:none;background:linear-gradient(115deg,transparent 38%,#fff2cf55 50%,transparent 62%) var(--sx,130%) 0/260% 100% no-repeat;opacity:var(--so,0);transition:opacity .4s}
+body.haqdara-active .bit{position:fixed;z-index:30;left:0;top:0;pointer-events:none;width:16px;height:11px;border-radius:90% 10% 80% 20%;background:#f0a040}
+@media(min-width:900px){.haqdara-root .make .card3{position:sticky;top:6vh}.haqdara-root .make .deed{position:static}}
+@media(orientation:portrait){.haqdara-root .cap[data-cap="2"]{bottom:4svh}.haqdara-root .cap{bottom:9svh}.haqdara-root .cap.high{bottom:auto;top:13svh}.haqdara-root .cap.open{bottom:5svh}.haqdara-root .cap.last{bottom:auto;top:13svh}.haqdara-root .cap.lid{bottom:auto;top:15svh;text-shadow:none}.haqdara-root .cap.lid p{color:var(--ink)}.haqdara-root .cue{bottom:auto;top:24px;right:auto;left:20px;height:auto}.haqdara-root .cue i{height:26px}}
+@media(max-height:560px){.haqdara-root .cap{bottom:5svh}.haqdara-root .win,.haqdara-root .foot{display:none}.haqdara-root .tape{padding-bottom:12px}}
+@media(hover:hover) and (pointer:fine){.haqdara-root .go:hover{background:#ec8071}}
+@media(prefers-reduced-motion:reduce){html.js .haqdara-root .ink{-webkit-mask:none;mask:none}}

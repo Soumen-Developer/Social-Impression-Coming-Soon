@@ -1,0 +1,8 @@
+.haqdara-root .end{position:relative;background:linear-gradient(#7c3d22,#3b2120 45%,var(--night));padding:0 20px 56px;overflow:hidden;text-align:center;display:grid;gap:26px;justify-items:center}
+.haqdara-root .end>*{position:relative;z-index:2}
+.haqdara-root .finale{width:calc(100% + 40px);height:min(62vw,440px);overflow:hidden;position:relative;display:grid;place-items:center;-webkit-mask:linear-gradient(#000 70%,transparent);mask:linear-gradient(#000 70%,transparent)}
+.haqdara-root .finale .disc{position:absolute;left:50%;top:8%;width:min(116vw,820px);aspect-ratio:1;margin-left:calc(min(116vw,820px)/-2);border-radius:50%;background:repeating-radial-gradient(circle,transparent 0 5px,#ffffff0d 6px 7px),conic-gradient(transparent 4%,#ffcf8a55 12%,transparent 21%,transparent 54%,#ffcf8a40 62%,transparent 71%),radial-gradient(circle,#172230 0 2%,var(--sun) 2.4% 21%,#120d0c 21.6%)}
+.haqdara-root .finale .date{position:relative;font:clamp(36px,7vw,72px)/1 var(--brush);color:var(--glow);text-shadow:0 3px 26px #000c;margin-top:-6%}
+.haqdara-root .cred{display:flex;flex-wrap:wrap;justify-content:center;gap:20px 56px;margin:0}
+.haqdara-root .cred dt{font-size:16px}.haqdara-root .cred dd{margin:0;font:30px/1.1 var(--brush);color:var(--glow)}
+.haqdara-root .end small{font-size:15px}

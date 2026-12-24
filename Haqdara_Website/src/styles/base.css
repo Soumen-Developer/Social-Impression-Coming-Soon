@@ -1,0 +1,13 @@
+html.haqdara-active,.haqdara-root{color-scheme:dark;--night:#141e2a;--ink:#172230;--glow:#ffd58c;--sun:#e8944a;--wood:#5e2c1c;--paper:#f0c288;--coral:#d9685a;--cream:#ffeccd;--brush:"Caveat Brush","Segoe Print",cursive}
+.haqdara-root,.haqdara-root *,.haqdara-root *::before,.haqdara-root *::after{box-sizing:border-box;min-width:0}
+html.haqdara-active{scroll-behavior:smooth;background:var(--night);overflow-x:clip;max-width:none}
+body.haqdara-active{margin:0;padding:0;display:block;place-items:normal;justify-content:normal;width:100%;max-width:none;min-height:100vh;background:#141e2a;overflow-x:clip;overflow-y:visible}
+body.haqdara-active #root{height:auto;min-height:100vh;text-align:left}
+.haqdara-root{background:var(--night);color:var(--cream);font:17px/1.6 Mukta,system-ui,sans-serif}
+.haqdara-root h1,.haqdara-root h2,.haqdara-root p{margin:0}
+.haqdara-root h1,.haqdara-root h2{font-family:var(--brush);font-weight:400;line-height:1.05;text-wrap:balance}
+.haqdara-root h2{font-size:clamp(32px,6vw,50px)}
+.haqdara-root button,.haqdara-root .btn{font:600 17px/1.2 Mukta,system-ui,sans-serif;min-height:52px;padding:14px 26px;border:0;border-radius:8px;cursor:pointer;display:inline-flex;align-items:center;justify-content:center;text-decoration:none;text-align:center;touch-action:manipulation}
+.haqdara-root :focus-visible{outline:3px solid var(--glow);outline-offset:3px}
+.haqdara-root [hidden]{display:none!important}
+@media(prefers-reduced-motion:reduce){html.haqdara-active{scroll-behavior:auto}.haqdara-root,.haqdara-root *,.haqdara-root *::before,.haqdara-root *::after{animation:none!important;transition:none!important}}
