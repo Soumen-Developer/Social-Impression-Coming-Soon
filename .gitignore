@@ -40,3 +40,6 @@ yarn-error.log*
 
 # Encrypted demo video build output (video segments, AES key, token secret)
 video-build/
+
+# Haqdara database in local dev (on the server it lives above public_html)
+haqdara-data/

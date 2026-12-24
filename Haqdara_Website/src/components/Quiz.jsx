@@ -4,13 +4,13 @@ import { usePage } from '../lib/page.js'
 import { alike, ASK, points, verdict } from '../lib/quiz.js'
 import { openQuiz, packQuiz } from '../lib/tiny.js'
 import { drawQuizCard } from '../lib/painter.js'
-import { copyText, sharePicture } from '../lib/share.js'
+import { copyText, pageUrl, sharePicture, whatsapp } from '../lib/share.js'
 import { burst } from '../lib/burst.js'
 import { glide, still } from '../lib/util.js'
 import RecordMeter from './RecordMeter.jsx'
 
 const soft = [.23, 1, .32, 1], blank = { step: 'names', i: 0, from: '', to: '', ans: [], got: [], ok: [], play: false }
-const linkTo = q => `${location.href.split('#')[0]}#w-${packQuiz(q)}`
+const linkTo = q => `${pageUrl()}#w-${packQuiz(q)}`
 
 export default function Quiz() {
   const { me, setMe, them, setThem } = usePage(), [q, setQ] = useState(blank), section = useRef(null)
@@ -95,7 +95,7 @@ function Question({ q, answer, mark, next }) {
   )
 }
 
-const wa = (text, q) => 'https://wa.me/?text=' + encodeURIComponent(`${text} ${linkTo(q)}`)
+const wa = (text, q) => whatsapp(`${text} ${linkTo(q)}`)
 
 function Made({ q, again }) {
   const [msg, setMsg] = useState('')

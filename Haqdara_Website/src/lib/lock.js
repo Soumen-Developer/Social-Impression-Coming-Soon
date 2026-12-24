@@ -1,4 +1,4 @@
-// The key only ever lives in the link, so the Google Sheet holds text nobody can read
+// The key lives in the link and in the email that brings the sender that link. It is never stored, so what is saved cannot be read
 export const hex=b=>[...new Uint8Array(b)].map(n=>n.toString(16).padStart(2,'0')).join('');
 export const bytes=h=>new Uint8Array(h.match(/../g).map(v=>parseInt(v,16)));
 export const key=h=>crypto.subtle.importKey('raw',bytes(h),'AES-GCM',false,['encrypt','decrypt']);

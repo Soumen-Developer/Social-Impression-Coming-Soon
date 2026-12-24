@@ -122,12 +122,10 @@ Do **not** violate these invariants when editing styles or components:
 
 ## 6. Current Status & Next Working Requirements
 
-- **Active Branch / PR**: `feat/seo-and-encrypted-demo-video` → PR `#1` targeting `main` (`CI - Lint & Build` passing).
+- **Active Branch / PR**: `feat/haqdara-seo` targeting `main`. PR `#1` is merged and deployed (24 Dec 2026).
 - **Immediate Deployment Checklist**:
-  1. Add **`HOSTINGER_SSH_PASSPHRASE`** in GitHub Repository Secrets (required because `~/.ssh/hostinger_ed25519` is passphrase-protected) before merging PR `#1` to `main`.
-  2. Confirm `rsync` is installed on Hostinger (`ssh -i ~/.ssh/hostinger_ed25519 -p 65002 u498106727@88.223.85.175 "rsync --version | head -n 1"`).
-  3. Fix the shared mail and sheet logins in the server `.env`. The server log copied on 8 Nov 2026 shows the waitlist's `SMTP_PASSWORD` rejected and `GOOGLE_SHEET_URL` refused on every submission from 28 May to 24 Sep 2026. Haqdara uses both.
-  4. After deploy, open `https://socialimpression.co/haqdara.php` and expect `"ok":true`.
+  1. Fix the shared mail and sheet logins in the server `.env` (deploys never touch that file). On 24 Dec 2026 Google asked for a browser sign-in on the `SMTP_USER` mailbox, and every known Apps Script `/exec` URL answered 404, so `google_apps_script.js` needs a new deployment (access: Anyone) and `GOOGLE_SHEET_URL` its new URL. The waitlist and Haqdara use both.
+  2. After deploy, open `https://socialimpression.co/haqdara.php` and expect `"ok":true`.
 - **Technical Debt & Hardening Backlog (for future tasks)**:
   1. **Public repo `.env.production` audit**: The repo is public (`private: false`), and tracked `.env.production` currently contains `SMTP_*` keys alongside `VITE_*` keys. Audit `.env.production` and keep all sensitive credentials strictly in Hostinger `public_html/.env` (consider rotating any exposed values and trimming non-`VITE_` keys from `.env.production`).
   2. **Legacy unused code**: `src/components/Waitlist/WaitlistForm.tsx` / `WaitlistForm.css` and Vite starter classes in `src/App.css` (`.logo`, `.card`, `.read-the-docs`) are unused; remove only when explicitly requested.

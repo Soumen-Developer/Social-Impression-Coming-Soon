@@ -4,7 +4,7 @@
 .haqdara-root .make{width:min(100%,980px);display:grid;gap:30px;justify-items:center;align-items:start}
 .haqdara-root .make form{display:grid;gap:20px;width:min(100%,460px)}
 .haqdara-root .haq label,.haqdara-root .haq legend{font-weight:600;display:block}
-.haqdara-root .haq input[type=text],.haqdara-root .haq textarea{font:24px/1.35 var(--brush);width:100%;min-height:52px;margin-top:5px;padding:9px 13px;color:var(--ink);background:var(--paper);border:0;border-radius:8px;resize:vertical}
+.haqdara-root .haq input:is([type=text],[type=email],[type=tel]),.haqdara-root .haq textarea{font:24px/1.35 var(--brush);width:100%;min-height:52px;margin-top:5px;padding:9px 13px;color:var(--ink);background:var(--paper);border:0;border-radius:8px;resize:vertical}
 .haqdara-root .haq ::placeholder{color:#17223099}
 .haqdara-root .haq small{display:block;font-weight:400;font-size:15px;margin-top:5px}
 .haqdara-root .haq fieldset{border:0;margin:0;padding:0}

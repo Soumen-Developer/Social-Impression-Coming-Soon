@@ -26,10 +26,13 @@ export default function App() {
   const art = usePicture(coverUrl), title = usePicture(titleUrl)
   // one pair of names for the letter, the Haqnama and the quiz
   const [me, setMe] = useState(() => recall('hq_name', '')), [them, setThem] = useState('')
+  const [email, setEmail] = useState('') // typed once, used by the letter and the Haqnama
   const [photo, setPhoto] = useState(null), [photoMsg, setPhotoMsg] = useState('')
   const [dedicated, setDedicated] = useState(null) // {from, to} when somebody opened a Haqnama link
   const file = useRef(null), flash = useRef(null)
   useEffect(() => remember('hq_name', me), [me])
+  // the browser looks for #haq before the page is drawn, so a link from an email needs a hand
+  useEffect(() => { if (/^#(gift|khat|haq|quiz)$/.test(location.hash)) requestAnimationFrame(() => document.getElementById(location.hash.slice(1))?.scrollIntoView({ behavior: 'instant' })) }, [])
 
   const pick = async e => {
     const f = e.target.files[0]
@@ -43,7 +46,7 @@ export default function App() {
   const choosePhoto = useCallback(() => file.current.click(), []), removePhoto = useCallback(() => { setPhoto(null); setPhotoMsg('') }, [])
 
   return (
-    <Page.Provider value={{ settings, setSettings, art, title, me, setMe, them, setThem, photo, photoMsg, choosePhoto, removePhoto, dedicated, setDedicated }}>
+    <Page.Provider value={{ settings, setSettings, art, title, me, setMe, them, setThem, email, setEmail, photo, photoMsg, choosePhoto, removePhoto, dedicated, setDedicated }}>
       <MotionConfig reducedMotion="user">
         <main id="main" style={{ position: 'relative' }}>
           <Thread />
