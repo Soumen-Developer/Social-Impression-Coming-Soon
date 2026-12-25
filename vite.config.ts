@@ -224,6 +224,7 @@ export default defineConfig({
       "/submit_contact.php": "http://localhost:8001",
       "/geo.php": "http://localhost:8001",
       "/haqdara.php": "http://localhost:8001",
+      "/lead.php": "http://localhost:8001",
       // Encrypted demo video (run: php -S localhost:8001 -t public scripts/php-dev-router.php)
       "/video.php": "http://localhost:8001",
       "/demo": "http://localhost:8001",
