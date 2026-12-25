@@ -3,7 +3,7 @@
  * 
  * Fetches the user's FULL location data silently from the browser.
  * No popups, no alerts, no permissions — just a background fetch.
- * Stores the complete raw API response for the Google Sheet.
+ * Stores the complete raw API response for the saved lead.
  * 
  * Uses our own PHP proxy (/geo.php) to avoid CORS issues.
  */
@@ -14,7 +14,7 @@ export interface GeoData {
     region: string;
     country: string;
     country_code: string;
-    /** The complete raw API response — stored as-is in the sheet */
+    /** The complete raw API response — stored as-is with the lead */
     raw: Record<string, unknown>;
 }
 

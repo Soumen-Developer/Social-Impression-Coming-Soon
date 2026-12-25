@@ -60,7 +60,7 @@ Social Impression is a next-generation platform for musicians. This repository c
 - **PHP 8.x (LiteSpeed Optimized)**: Custom async architecture to prevent Hostinger timeouts.
 - **Silent Geo-Routing**: Native Cloudflare-aware IP tunneling `(geo.php)` for frictionless user location detection.
 - **PHPMailer**: Support for SMTP-based professional email delivery with PDF attachments.
-- **Google Sheets API**: Integrated via Apps Script for seamless, zero-maintenance database logging.
+- **Supabase**: Stores every lead in one `leads` table (`supabase/leads.sql`). The website's key can only add rows.
 
 ---
 
@@ -153,8 +153,8 @@ npm run dev                                                 # terminal 2
 ## 🎵 Haqdara Tab & CI/CD
 
 - **Embedded Haqdara Microsite (`Haqdara_Website/`)**: Accessible directly from the sidebar drawer's **Haqdara** option (`/haqdara`) or shared Haqnama/quiz hash links (`#l-...`, `#w-...`). Saving, signing, leads and emails go through `public/haqdara.php`.
-  - **Data**: SQLite in `haqdara-data/`, one level above `public_html` (created on first use, never deleted by deploys). Haqnamas are encrypted in the browser. `log.txt` in the same folder shows whether each lead reached the sheet and each email was sent.
-  - **Leads and emails**: use the same server `.env` values as the waitlist form (`SMTP_*`, `GOOGLE_SHEET_URL`). Leads the sheet refuses are kept and retried on later submissions.
+  - **Data**: SQLite in `haqdara-data/`, one level above `public_html` (created on first use, never deleted by deploys). Haqnamas are encrypted in the browser. `log.txt` in the same folder shows whether each lead reached Supabase and each email was sent.
+  - **Leads and emails**: `public/lead.php` saves leads in Supabase and emails the team, for Haqdara, the waitlist and discovery calls (server `.env`: `SMTP_*`, `SUPABASE_*`). Haqdara leads Supabase misses are kept and retried on later submissions.
   - **Release day**: optional `HAQDARA_RELEASE`, `HAQDARA_PRESAVE`, `HAQDARA_LISTEN` and `HAQDARA_FOLLOW` in the server `.env`. No rebuild needed.
   - **Check after a deploy**: `https://socialimpression.co/haqdara.php` answers `"ok":true`. A `503` means the data folder could not be created; set `HAQDARA_DATA_DIR`.
 - **GitHub Actions CI (`.github/workflows/ci.yml`)**: Runs `npm ci`, `npm run lint`, `npx tsc -b`, and `npm run build` on pull requests targeting `main`.

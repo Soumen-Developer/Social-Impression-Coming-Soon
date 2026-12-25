@@ -22,7 +22,8 @@ This repository holds the **Social Impression** coming-soon/waitlist application
 | [Haqdara_Website/](Haqdara_Website/src/App.jsx) | Haqdara microsite source | 29 `.js`/`.jsx` files + 7 CSS files; no local `Haqdara_Website/node_modules/` installed |
 | [public/](public/.htaccess) | Static & PHP server assets | `.htaccess` SPA fallback + security/cache headers, `geo.php`, `video.php`, `submit_contact.php.example`, `PHPMailer/` |
 | [scripts/](scripts/encrypt-demo-video.sh) | Video encryption & local PHP dev | `encrypt-demo-video.sh` (ffmpeg AES-128 HLS to gitignored `video-build/`), `php-dev-router.php` |
-| [google_apps_script.js](google_apps_script.js) | Waitlist Google Sheet webhook | Host app lead capture & email notification Apps Script |
+| [public/lead.php](public/lead.php), [supabase/leads.sql](supabase/leads.sql) | Leads in Supabase + team alert email | Included by `haqdara.php` and `submit_contact.php`; called directly for discovery-call clicks |
+| [google_apps_script.js](google_apps_script.js) | Former Google Sheet webhook | Unused since leads moved to Supabase (Dec 2026) |
 | [Haqdara_Website/sheet/Code.gs](Haqdara_Website/sheet/Code.gs) | Haqdara Google Sheet backend | `Settings`, `Emails`, `Haqnamas` tabs (`seal`, `sign`, encrypted `note` release-date gating) |
 | [.github/workflows/](.github/workflows/ci.yml) | CI/CD pipelines | `ci.yml` (PR checks to `main`) & `deploy-hostinger.yml` (`main` build + rsync deploy) |
 | `hostinger_deploy_bundle/` | Gitignored local server backup | Contains `public_html/`, `server-backup/`, zips, and HLS `.ts` video segments |
@@ -50,8 +51,9 @@ This repository holds the **Social Impression** coming-soon/waitlist application
 ### Haqdara backend (`public/haqdara.php`)
 - `GET` settings, `GET ?l=<id>`, `POST do:seal`, `POST do:sign`, `POST {email,name}`. Same request format as `Haqdara_Website/sheet/Code.gs`, which stays for standalone use only (no Haqnama leads, no emails).
 - SQLite plus `log.txt` in `haqdara-data/`, one level above the web root (`HAQDARA_DATA_DIR` overrides). Never put it inside `public_html`: `rsync --delete` would remove it.
-- After replying, it sends the lead to `GOOGLE_SHEET_URL` (retried on later posts until `status: success`), then the themed email through the shared `SMTP_*` mailbox.
-- **Privacy rules**: the link key `k` is used only to build the sender's email and must never be stored or logged. The other person's name and the letter must never reach the sheet. The letter is returned only after `HAQDARA_RELEASE`.
+- After replying, it saves the lead in Supabase through `lead.php` (retried on later posts), sends the themed email through the shared `SMTP_*` mailbox, then a "New lead" email to `LEAD_ALERT_TO` (default `SMTP_USER`).
+- `SUPABASE_KEY` is the publishable key. RLS lets it insert into `leads` and nothing else, so never add a read policy for `anon`. Never put the secret key or JWT secret in this public repo.
+- **Privacy rules**: the link key `k` is used only to build the sender's email and must never be stored or logged. The other person's name and the letter must never reach Supabase. The letter is returned only after `HAQDARA_RELEASE`.
 
 ---
 
@@ -122,10 +124,11 @@ Do **not** violate these invariants when editing styles or components:
 
 ## 6. Current Status & Next Working Requirements
 
-- **Active Branch / PR**: `feat/haqdara-seo` targeting `main`. PR `#1` is merged and deployed (24 Dec 2026).
-- **Immediate Deployment Checklist**:
-  1. Fix the shared mail and sheet logins in the server `.env` (deploys never touch that file). On 24 Dec 2026 Google asked for a browser sign-in on the `SMTP_USER` mailbox, and every known Apps Script `/exec` URL answered 404, so `google_apps_script.js` needs a new deployment (access: Anyone) and `GOOGLE_SHEET_URL` its new URL. The waitlist and Haqdara use both.
-  2. After deploy, open `https://socialimpression.co/haqdara.php` and expect `"ok":true`.
+- **Active Branch / PR**: `feat/supabase-leads` targeting `main`. PRs `#1` and `#2` are merged and deployed.
+- **Deployment Checklist for Supabase leads**:
+  1. Run `supabase/leads.sql` in the Supabase SQL editor.
+  2. Set `SUPABASE_URL` and `SUPABASE_KEY` in the server `.env` (deploys never touch that file).
+  3. Merge, then switch the server-only `submit_contact.php` from the Google Sheet to `lead.php` (only after `lead.php` is deployed).
 - **Technical Debt & Hardening Backlog (for future tasks)**:
   1. **Public repo `.env.production` audit**: The repo is public (`private: false`), and tracked `.env.production` currently contains `SMTP_*` keys alongside `VITE_*` keys. Audit `.env.production` and keep all sensitive credentials strictly in Hostinger `public_html/.env` (consider rotating any exposed values and trimming non-`VITE_` keys from `.env.production`).
   2. **Legacy unused code**: `src/components/Waitlist/WaitlistForm.tsx` / `WaitlistForm.css` and Vite starter classes in `src/App.css` (`.logo`, `.card`, `.read-the-docs`) are unused; remove only when explicitly requested.

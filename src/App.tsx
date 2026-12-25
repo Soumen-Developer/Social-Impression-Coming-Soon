@@ -15,7 +15,6 @@ import { applyRouteSeo } from './utils/seo';
 
 const GOOGLE_FORM_URL = import.meta.env.VITE_GOOGLE_FORM_URL || '';
 const DISCOVERY_CALL_URL = import.meta.env.VITE_DISCOVERY_CALL_URL || '';
-const GOOGLE_SHEET_URL = import.meta.env.VITE_GOOGLE_SHEET_URL || '';
 
 const HAQDARA_HASH_RE = /^#(l-[0-9a-f]{32}-[0-9a-f]{32}|w-[0-9A-Za-z]{8,3000})$/;
 const HAQDARA_SECTION_HASH_RE = /^#(film|gift|khat|haq|quiz)$/;
@@ -168,20 +167,17 @@ function App() {
     const handleDiscoveryCall = useCallback(() => {
         if (status === 'success') {
             window.open(DISCOVERY_CALL_URL, '_blank');
-            fetch(GOOGLE_SHEET_URL, {
+            fetch('/lead.php', {
                 method: 'POST',
                 headers: { 'Content-Type': 'application/json' },
                 body: JSON.stringify({
-                    name: formData.name || 'Returning User',
-                    email: formData.email || '-',
-                    phone: formData.phone || '-',
+                    name: formData.name,
+                    email: formData.email,
+                    phone: formData.phone,
                     country: geoData?.country || '',
-                    meeting: 'Discovery Call Booked',
-                    source: 'Sidebar - Discovery Call',
-                    ip: geoData?.ip || '',
                     city: geoData?.city || '',
-                    userAgent: navigator.userAgent,
-                    referrer: document.referrer,
+                    region: geoData?.region || '',
+                    ip: geoData?.ip || '',
                 }),
             }).catch(() => {});
             setSidebarOpen(false);

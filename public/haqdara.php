@@ -9,18 +9,18 @@
  *   POST {email, name}                                 -> {ok}                    (email list)
  *
  * deed, note and sig are encrypted in the browser. The key (k) is part of the private link. It is used here
- * once, to put that link in the sender's email, and is never written to the database, the sheet or the log.
+ * once, to put that link in the sender's email, and is never written to the database, Supabase or the log.
  *
  * Data lives in SQLite, one level above the web root, so it is not reachable by URL and deploys never delete it.
  *
- * Server .env (SMTP_* and GOOGLE_SHEET_URL are shared with submit_contact.php). All of these are optional:
+ * Server .env: SMTP_* and SUPABASE_* are described in lead.php. All of these are optional:
  *   HAQDARA_RELEASE    e.g. 2027-01-29T00:00:00+05:30. Letters open from this moment
  *   HAQDARA_PRESAVE, HAQDARA_LISTEN, HAQDARA_FOLLOW    https links
  *   HAQDARA_DATA_DIR   absolute folder for the database (default: ../haqdara-data)
  *   HAQDARA_PAGE_URL   page address used in emails (default: https://socialimpression.co/haqdara)
  */
 
-use PHPMailer\PHPMailer\PHPMailer;
+require_once __DIR__ . '/lead.php'; // supabaseSave, leadMailer, leadAlert
 
 const ALLOWED_HOSTS = ['socialimpression.co', 'www.socialimpression.co', 'localhost', '127.0.0.1'];
 const DEFAULT_FOLLOW = 'https://open.spotify.com/artist/0LkRQvoXzFq9vtfY2kPjXH';
@@ -97,6 +97,7 @@ function db(): PDO
     $db->exec('CREATE TABLE IF NOT EXISTS haqnamas (
         id TEXT PRIMARY KEY, deed TEXT NOT NULL, note TEXT NOT NULL, sig TEXT NOT NULL DEFAULT \'\',
         sealed_at INTEGER NOT NULL, signed_at INTEGER)');
+    // in_sheet: 1 once the lead is stored in Supabase (the name is from when leads went to a Google Sheet)
     $db->exec('CREATE TABLE IF NOT EXISTS leads (
         id INTEGER PRIMARY KEY, source TEXT NOT NULL, name TEXT NOT NULL, email TEXT NOT NULL, phone TEXT NOT NULL,
         created_at INTEGER NOT NULL, in_sheet INTEGER NOT NULL DEFAULT 0, tried_at INTEGER NOT NULL DEFAULT 0,
@@ -176,45 +177,22 @@ function release(array $data): void
 }
 
 // ---------------------------------------------------------------------------
-// Google Sheet
+// Supabase
 // ---------------------------------------------------------------------------
-function sheetSafe(string $value): string
+function sendToSupabase(array $lead): void
 {
-    return preg_match('/^[=+\-@\']/', $value) ? "'" . $value : $value; // text from strangers must never run as a formula
-}
-
-function sendToSheet(array $lead): void
-{
-    $url = env('GOOGLE_SHEET_URL');
-    // Claim the row first, so two visitors at once never add it twice
+    // Claim the row first, so two visitors at once never send it twice
     $claim = run('UPDATE leads SET tried_at = ? WHERE id = ? AND in_sheet = 0 AND tried_at < ?', [time(), $lead['id'], time() - 120]);
-    if ($url === '' || $claim->rowCount() === 0) {
+    if ($claim->rowCount() === 0) {
         return;
     }
-    $ch = curl_init($url);
-    curl_setopt_array($ch, [
-        CURLOPT_POST => true,
-        CURLOPT_POSTFIELDS => json_encode([
-            'name' => sheetSafe($lead['name']),
-            'email' => sheetSafe($lead['email']),
-            'phone' => sheetSafe($lead['phone']),
-            'source' => $lead['source'],
-            'geoRaw' => ['signedUpAt' => date('c', (int) $lead['created_at'])],
-        ]),
-        CURLOPT_HTTPHEADER => ['Content-Type: application/json'],
-        CURLOPT_RETURNTRANSFER => true,
-        CURLOPT_FOLLOWLOCATION => true,
-        CURLOPT_CONNECTTIMEOUT => 10,
-        CURLOPT_TIMEOUT => 30,
-    ]);
-    $answer = json_decode((string) curl_exec($ch), true);
-    if (is_array($answer) && ($answer['status'] ?? '') === 'success') {
+    $why = supabaseSave($lead, 'haqdara-' . hash('sha256', "{$lead['id']}|{$lead['created_at']}|{$lead['email']}"));
+    if ($why === '') {
         run('UPDATE leads SET in_sheet = 1 WHERE id = ?', [$lead['id']]);
-        note("sheet ok, lead {$lead['id']}");
+        note("supabase ok, lead {$lead['id']}");
         return;
     }
-    $why = curl_error($ch) ?: (is_array($answer) ? text((string) ($answer['message'] ?? 'error'), 120) : 'the sheet script did not answer with JSON');
-    note("sheet FAILED, lead {$lead['id']}, will retry: $why");
+    note("supabase FAILED, lead {$lead['id']}, will retry: $why");
 }
 
 // ---------------------------------------------------------------------------
@@ -319,29 +297,9 @@ function sendMail(array $lead, string $k = '', string $id = ''): void
         return;
     }
     $m = mailFor($lead, $k, $id);
-    $from = env('SMTP_USER', 'connect@socialimpression.co'); // the same mailbox as the waitlist form
-
-    require_once __DIR__ . '/PHPMailer/src/Exception.php';
-    require_once __DIR__ . '/PHPMailer/src/PHPMailer.php';
-    require_once __DIR__ . '/PHPMailer/src/SMTP.php';
     for ($try = 1; $try <= 2; $try++) {
         try {
-            $mail = new PHPMailer(true);
-            $mail->isSMTP();
-            $mail->Host = env('SMTP_HOST', 'smtp.gmail.com');
-            $mail->Port = (int) env('SMTP_PORT', '587');
-            if (in_array($mail->Host, ['localhost', '127.0.0.1'], true)) {
-                $mail->SMTPAutoTLS = false; // a local test mail server
-            } else {
-                $mail->SMTPAuth = true;
-                $mail->Username = $from;
-                $mail->Password = env('SMTP_PASSWORD');
-                $mail->SMTPSecure = $mail->Port === 465 ? PHPMailer::ENCRYPTION_SMTPS : PHPMailer::ENCRYPTION_STARTTLS;
-            }
-            $mail->Timeout = 20;
-            $mail->CharSet = PHPMailer::CHARSET_UTF8;
-            $mail->Encoding = PHPMailer::ENCODING_QUOTED_PRINTABLE;
-            $mail->setFrom($from, 'Haqdara by Yogiraj Pore');
+            $mail = leadMailer('Haqdara by Yogiraj Pore');
             $mail->addAddress($lead['email']);
             $mail->Subject = $m['subject'];
             $mail->isHTML(true);
@@ -363,6 +321,19 @@ function sendMail(array $lead, string $k = '', string $id = ''): void
     }
 }
 
+function alertTeam(array $lead): void
+{
+    if (!allowed('mail:all', MAILS_PER_DAY, 86400)) {
+        return;
+    }
+    try {
+        leadAlert($lead);
+        note("alert ok, lead {$lead['id']}");
+    } catch (Throwable $e) {
+        note("alert FAILED, lead {$lead['id']}: " . preg_replace('/\S+@\S+/', '<address>', text($e->getMessage(), 160)));
+    }
+}
+
 function saveLead(string $source, string $name, string $email, string $phone): array
 {
     $lead = ['source' => $source, 'name' => $name, 'email' => $email, 'phone' => $phone, 'created_at' => time()];
@@ -370,16 +341,17 @@ function saveLead(string $source, string $name, string $email, string $phone): a
     return ['id' => (int) db()->lastInsertId()] + $lead;
 }
 
-// Background work after a form: this lead, then a few older ones the sheet refused earlier
+// Background work after a form: this lead, then a few older ones Supabase did not get earlier
 function deliver(?array $lead, string $k = '', string $id = ''): void
 {
     try {
         if ($lead) {
-            sendToSheet($lead);
+            sendToSupabase($lead);
             sendMail($lead, $k, $id);
+            alertTeam($lead);
         }
         foreach (run('SELECT * FROM leads WHERE in_sheet = 0 AND tried_at < ? ORDER BY tried_at LIMIT 3', [time() - 120])->fetchAll() as $old) {
-            sendToSheet($old);
+            sendToSupabase($old);
         }
         run('DELETE FROM hits WHERE at < ?', [time() - 86400]);
     } catch (Throwable $e) {
