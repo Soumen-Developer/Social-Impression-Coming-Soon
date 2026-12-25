@@ -60,7 +60,7 @@ Social Impression is a next-generation platform for musicians. This repository c
 - **PHP 8.x (LiteSpeed Optimized)**: Custom async architecture to prevent Hostinger timeouts.
 - **Silent Geo-Routing**: Native Cloudflare-aware IP tunneling `(geo.php)` for frictionless user location detection.
 - **PHPMailer**: Support for SMTP-based professional email delivery with PDF attachments.
-- **Supabase**: Stores every lead in one `leads` table (`supabase/leads.sql`). The website's key can only add rows.
+- **Supabase**: Stores every lead in one `leads` table (`supabase/leads.sql`). The website's key can only add rows. `public/leads-export.php` downloads them as an Excel file with a secret key (`supabase/leads-export.sql`).
 
 ---
 

@@ -16,6 +16,18 @@ use PHPMailer\PHPMailer\PHPMailer;
 const LEAD_FIELDS = ['source' => 80, 'name' => 120, 'email' => 255, 'phone' => 40, 'country' => 80, 'city' => 80,
     'region' => 80, 'ip' => 60, 'referrer' => 500, 'user_agent' => 500];
 
+// Reads SUPABASE_* from .env, for pages that do not load it themselves
+function supabaseEnv(): void
+{
+    foreach ([__DIR__ . '/.env', __DIR__ . '/../.env'] as $file) {
+        foreach (is_readable($file) ? file($file, FILE_IGNORE_NEW_LINES | FILE_SKIP_EMPTY_LINES) : [] as $line) {
+            if (preg_match('/^\s*(SUPABASE_[A-Z]+)\s*=\s*["\']?(.*?)["\']?\s*$/', $line, $m) && getenv($m[1]) === false) {
+                putenv("$m[1]=$m[2]");
+            }
+        }
+    }
+}
+
 // Returns '' when the lead is stored, otherwise the reason. $ref makes a repeated send harmless
 function supabaseSave(array $lead, string $ref): string
 {
@@ -125,13 +137,7 @@ $b = json_decode((string) file_get_contents('php://input', false, null, 0, 5000)
 if (!is_array($b) || !filter_var($b['email'] ?? '', FILTER_VALIDATE_EMAIL)) {
     answer(['error' => 'bad'], 400);
 }
-foreach ([__DIR__ . '/.env', __DIR__ . '/../.env'] as $file) {
-    foreach (is_readable($file) ? file($file, FILE_IGNORE_NEW_LINES | FILE_SKIP_EMPTY_LINES) : [] as $line) {
-        if (preg_match('/^\s*(SUPABASE_[A-Z]+)\s*=\s*["\']?(.*?)["\']?\s*$/', $line, $m) && getenv($m[1]) === false) {
-            putenv("$m[1]=$m[2]");
-        }
-    }
-}
+supabaseEnv();
 $why = supabaseSave([
     'source' => 'Sidebar - Discovery Call',
     'user_agent' => $_SERVER['HTTP_USER_AGENT'] ?? '',
