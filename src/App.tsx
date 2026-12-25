@@ -231,7 +231,7 @@ function App() {
 
         try {
             const controller = new AbortController();
-            const timeoutId = setTimeout(() => controller.abort(), 3000);
+            const timeoutId = setTimeout(() => controller.abort(), 20000);
 
             const apiUrl = import.meta.env.VITE_API_URL || '';
             const response = await fetch(`${apiUrl}/submit_contact.php`, {
@@ -248,9 +248,8 @@ function App() {
                 signal: controller.signal,
             });
 
-            clearTimeout(timeoutId);
-
             const text = await response.text();
+            clearTimeout(timeoutId);
             let result: { success: boolean; message?: string };
             try { result = JSON.parse(text); }
             catch { throw new Error('Invalid server response'); }
@@ -263,14 +262,12 @@ function App() {
                 setShowToast(true);
             }
         } catch (error) {
-            if (error instanceof DOMException && error.name === 'AbortError') {
-                setStatus('success');
-            } else {
-                console.error('Submission error:', error);
-                setStatus('error');
-                setErrorMessage('Failed to connect. Please try again.');
-                setShowToast(true);
-            }
+            // Only the server's own answer counts as a sign-up
+            const timedOut = error instanceof DOMException && error.name === 'AbortError';
+            console.error('Submission error:', error);
+            setStatus('error');
+            setErrorMessage(timedOut ? 'This is taking too long. Please try again in a moment.' : 'Failed to connect. Please try again.');
+            setShowToast(true);
         }
     }, [formData, geoData]);
 
