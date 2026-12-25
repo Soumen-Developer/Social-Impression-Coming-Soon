@@ -23,6 +23,7 @@ This repository holds the **Social Impression** coming-soon/waitlist application
 | [public/](public/.htaccess) | Static & PHP server assets | `.htaccess` SPA fallback + security/cache headers, `geo.php`, `video.php`, `submit_contact.php.example`, `PHPMailer/` |
 | [scripts/](scripts/encrypt-demo-video.sh) | Video encryption & local PHP dev | `encrypt-demo-video.sh` (ffmpeg AES-128 HLS to gitignored `video-build/`), `php-dev-router.php` |
 | [public/lead.php](public/lead.php), [supabase/leads.sql](supabase/leads.sql) | Leads in Supabase + team alert email | Included by `haqdara.php` and `submit_contact.php`; called directly for discovery-call clicks |
+| [public/leads-export.php](public/leads-export.php), [supabase/leads-export.sql](supabase/leads-export.sql) | Excel download of all leads | `?key=<secret>`; the key is checked in the database by its hash. Never commit the key or put the full link in this public repo |
 | [google_apps_script.js](google_apps_script.js) | Former Google Sheet webhook | Unused since leads moved to Supabase (Dec 2026) |
 | [Haqdara_Website/sheet/Code.gs](Haqdara_Website/sheet/Code.gs) | Haqdara Google Sheet backend | `Settings`, `Emails`, `Haqnamas` tabs (`seal`, `sign`, encrypted `note` release-date gating) |
 | [.github/workflows/](.github/workflows/ci.yml) | CI/CD pipelines | `ci.yml` (PR checks to `main`) & `deploy-hostinger.yml` (`main` build + rsync deploy) |
@@ -124,11 +125,7 @@ Do **not** violate these invariants when editing styles or components:
 
 ## 6. Current Status & Next Working Requirements
 
-- **Active Branch / PR**: `feat/supabase-leads` targeting `main`. PRs `#1` and `#2` are merged and deployed.
-- **Deployment Checklist for Supabase leads**:
-  1. Run `supabase/leads.sql` in the Supabase SQL editor.
-  2. Set `SUPABASE_URL` and `SUPABASE_KEY` in the server `.env` (deploys never touch that file).
-  3. Merge, then switch the server-only `submit_contact.php` from the Google Sheet to `lead.php` (only after `lead.php` is deployed).
+- **Leads**: Supabase is live for Haqdara, the waitlist (server-only `submit_contact.php` uses `lead.php`) and discovery calls since 25 Dec 2026. If `lead.php` is ever removed, restore the old `submit_contact.php` first.
 - **Technical Debt & Hardening Backlog (for future tasks)**:
   1. **Public repo `.env.production` audit**: The repo is public (`private: false`), and tracked `.env.production` currently contains `SMTP_*` keys alongside `VITE_*` keys. Audit `.env.production` and keep all sensitive credentials strictly in Hostinger `public_html/.env` (consider rotating any exposed values and trimming non-`VITE_` keys from `.env.production`).
   2. **Legacy unused code**: `src/components/Waitlist/WaitlistForm.tsx` / `WaitlistForm.css` and Vite starter classes in `src/App.css` (`.logo`, `.card`, `.read-the-docs`) are unused; remove only when explicitly requested.
