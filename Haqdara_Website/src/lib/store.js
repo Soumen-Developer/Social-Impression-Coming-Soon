@@ -33,11 +33,22 @@ export function useSettings() {
   const [s, set] = useState(() => ({ ...DEFAULTS, ...(PREVIEW ? {} : recall(KEEP, {})) }))
   useEffect(() => {
     if (PREVIEW) return
-    api().then(r => {
-      if (!r.ok) return
-      const next = { release: Number(r.release) || 0, presaveAt: Number(r.presaveAt) || 0, presave: web(r.presave), listen: web(r.listen), follow: web(r.follow) || DEFAULTS.follow }
-      set(next); remember(KEEP, next)
-    }).catch(() => {})
+    let busy = false
+    const load = () => {
+      if (busy || document.hidden) return
+      busy = true
+      api().then(r => {
+        if (!r.ok) return
+        const next = { release: Number(r.release) || 0, presaveAt: Number(r.presaveAt) || 0, presave: web(r.presave), listen: web(r.listen), follow: web(r.follow) || DEFAULTS.follow }
+        set(was => (JSON.stringify(was) === JSON.stringify(next) ? was : next)); remember(KEEP, next)
+      }).catch(() => {}).finally(() => { busy = false })
+    }
+    load()
+    // a tab can stay open for days: ask again when the person comes back, so the page and the Story card never keep an old date
+    document.addEventListener('visibilitychange', load)
+    window.addEventListener('focus', load)
+    window.addEventListener('pageshow', load)
+    return () => { document.removeEventListener('visibilitychange', load); window.removeEventListener('focus', load); window.removeEventListener('pageshow', load) }
   }, [])
   return [s, set]
 }
