@@ -154,8 +154,8 @@ npm run dev                                                 # terminal 2
 
 - **Embedded Haqdara Microsite (`Haqdara_Website/`)**: Accessible directly from the sidebar drawer's **Haqdara** option (`/haqdara`) or shared Haqnama/quiz hash links (`#l-...`, `#w-...`). Saving, signing, leads and emails go through `public/haqdara.php`.
   - **Data**: SQLite in `haqdara-data/`, one level above `public_html` (created on first use, never deleted by deploys). Haqnamas are encrypted in the browser. `log.txt` in the same folder shows whether each lead reached Supabase and each email was sent.
-  - **Leads and emails**: `public/lead.php` saves leads in Supabase and emails the team, for Haqdara, the waitlist and discovery calls (server `.env`: `SMTP_*`, `SUPABASE_*`). Haqdara leads Supabase misses are kept and retried on later submissions.
-  - **Release day**: optional `HAQDARA_RELEASE`, `HAQDARA_PRESAVE`, `HAQDARA_LISTEN` and `HAQDARA_FOLLOW` in the server `.env`. No rebuild needed.
+  - **Leads and emails**: `public/lead.php` saves leads in Supabase and emails the team, for Haqdara, the waitlist and discovery calls (server `.env`: `SMTP_*`, `SUPABASE_*`). Haqdara leads Supabase misses, and list emails that fail (for 30 days), are kept and retried on later submissions.
+  - **Release day**: optional `HAQDARA_RELEASE`, `HAQDARA_PRESAVE_AT` (default 4 January 2027; the link stays hidden until then), `HAQDARA_PRESAVE`, `HAQDARA_LISTEN` and `HAQDARA_FOLLOW` in the server `.env`. No rebuild needed.
   - **Check after a deploy**: `https://socialimpression.co/haqdara.php` answers `"ok":true`. A `503` means the data folder could not be created; set `HAQDARA_DATA_DIR`.
 - **GitHub Actions CI (`.github/workflows/ci.yml`)**: Runs `npm ci`, `npm run lint`, `npx tsc -b`, and `npm run build` on pull requests targeting `main`.
 - **Hostinger CD (`.github/workflows/deploy-hostinger.yml`)**: Builds `dist/` and deploys over SSH + `rsync` on pushes/merges to `main`, excluding server-managed `/.env`, `/demo/`, `/submit_contact.php`, `/debug_log.txt`, `/test_email.php`, `/.well-known/`, and `/cgi-bin/`.

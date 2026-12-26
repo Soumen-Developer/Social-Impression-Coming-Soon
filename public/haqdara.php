@@ -2,7 +2,7 @@
 /**
  * Haqdara backend: Haqnama links, signatures, leads and confirmation emails.
  *
- *   GET  haqdara.php                                   -> {ok, release, presave, listen, follow}
+ *   GET  haqdara.php                                   -> {ok, release, presaveAt, presave, listen, follow}   (presave link only from its day)
  *   GET  haqdara.php?l=<id>                            -> {ok, deed, sig, note}   (note only from release day)
  *   POST {do:"seal", deed, note, k, name, email, phone} -> {ok, id}
  *   POST {do:"sign", id, sig}                          -> {ok} | {error:"signed"}
@@ -15,6 +15,7 @@
  *
  * Server .env: SMTP_* and SUPABASE_* are described in lead.php. All of these are optional:
  *   HAQDARA_RELEASE    e.g. 2027-01-29T00:00:00+05:30. Letters open from this moment
+ *   HAQDARA_PRESAVE_AT e.g. 2027-01-04T00:00:00+05:30. The pre-save link is shown from this moment
  *   HAQDARA_PRESAVE, HAQDARA_LISTEN, HAQDARA_FOLLOW    https links
  *   HAQDARA_DATA_DIR   absolute folder for the database (default: ../haqdara-data)
  *   HAQDARA_PAGE_URL   page address used in emails (default: https://socialimpression.co/haqdara)
@@ -28,6 +29,7 @@ const MAX_BODY = 70000;
 const POSTS_PER_VISITOR = 120;     // per 10 minutes. High, because Indian mobile networks share IP addresses
 const MAILS_PER_ADDRESS = 5;       // per day, so nobody can flood a stranger's inbox
 const MAILS_PER_DAY = 400;         // Gmail stops sending at 500
+const MAIL_RETRY_DAYS = 30;        // an email that failed is tried again for this long
 
 ini_set('display_errors', '0');
 header('Content-Type: application/json; charset=utf-8');
@@ -102,6 +104,17 @@ function db(): PDO
         id INTEGER PRIMARY KEY, source TEXT NOT NULL, name TEXT NOT NULL, email TEXT NOT NULL, phone TEXT NOT NULL,
         created_at INTEGER NOT NULL, in_sheet INTEGER NOT NULL DEFAULT 0, tried_at INTEGER NOT NULL DEFAULT 0,
         mailed INTEGER NOT NULL DEFAULT 0)');
+    // Added later. lead_id: whose Haqnama it is, to tell them when it is signed. told: 1 once that email went out
+    foreach ([['leads', 'mail_tried_at', 'INTEGER NOT NULL DEFAULT 0'], ['haqnamas', 'lead_id', 'INTEGER'],
+        ['haqnamas', 'told', 'INTEGER NOT NULL DEFAULT 0'], ['haqnamas', 'told_tried_at', 'INTEGER NOT NULL DEFAULT 0']] as [$table, $column, $type]) {
+        if (!in_array($column, array_column($db->query("PRAGMA table_info($table)")->fetchAll(), 'name'), true)) {
+            try {
+                $db->exec("ALTER TABLE $table ADD COLUMN $column $type");
+            } catch (PDOException $e) {
+                // another visitor added it a moment ago
+            }
+        }
+    }
     $db->exec('CREATE TABLE IF NOT EXISTS hits (who TEXT NOT NULL, at INTEGER NOT NULL)');
     $db->exec('CREATE INDEX IF NOT EXISTS hits_who ON hits (who, at)');
     return $db;
@@ -135,6 +148,23 @@ function releaseTime(): int
 {
     $at = strtotime(env('HAQDARA_RELEASE', '2027-01-29T00:00:00+05:30'));
     return $at === false ? 0 : $at;
+}
+
+function presaveTime(): int
+{
+    $at = strtotime(env('HAQDARA_PRESAVE_AT', '2027-01-04T00:00:00+05:30'));
+    return $at === false ? 0 : $at;
+}
+
+// The link may be put in .env early: nobody gets it before its day
+function presaveLink(): string
+{
+    return time() >= presaveTime() ? httpsLink('HAQDARA_PRESAVE') : '';
+}
+
+function indiaDate(int $at, string $format): string
+{
+    return (new DateTime("@$at"))->setTimezone(new DateTimeZone('Asia/Kolkata'))->format($format);
 }
 
 function locked($value, int $max): bool
@@ -199,7 +229,8 @@ function sendToSupabase(array $lead): void
 // Email
 // ---------------------------------------------------------------------------
 // Same look as the page: night sky, paper letter, brush headings, wax seal.
-// Tables and inline styles, because Gmail and Outlook ignore most other CSS
+// Tables and inline styles, because Gmail and Outlook ignore most other CSS. Pictures load from the site:
+// attached ones made each email 240 KB, which spam filters dislike
 function mailBody(array $m): string
 {
     $safe = fn(string $s): string => htmlspecialchars($s, ENT_QUOTES, 'UTF-8');
@@ -208,19 +239,22 @@ function mailBody(array $m): string
     $lines = implode('', array_map(fn($l) => "<p style=\"margin:0 0 16px;$sans;font-size:17px;line-height:1.6;color:#172230\">{$safe($l)}</p>", $m['lines']));
     $button = fn(array $b, string $bg, string $ink): string => "<table role=\"presentation\" width=\"100%\" cellpadding=\"0\" cellspacing=\"0\" style=\"margin:0 0 12px\"><tr>
           <td align=\"center\" bgcolor=\"$bg\" style=\"background:$bg;border-radius:8px\"><a href=\"{$safe($b[1])}\" target=\"_blank\" style=\"display:block;padding:16px 20px;$sans;font-size:17px;font-weight:bold;line-height:1.2;color:$ink;text-decoration:none\">{$safe($b[0])}</a></td></tr></table>";
-    $buttons = $button($m['button'], '#172230', '#ffeccd') . (isset($m['second']) ? $button($m['second'], '#a8321f', '#ffeccd') : '');
+    $buttons = $button($m['button'], '#172230', '#ffeccd') . (isset($m['second']) || isset($m['whatsapp']) ? $button($m['second'] ?? $m['whatsapp'], '#a8321f', '#ffeccd') : '');
     $link = isset($m['link']) ? "<p style=\"margin:4px 0 0;$sans;font-size:14px;line-height:1.5;color:#4a2720\">Or copy this link:<br><a href=\"{$safe($m['link'])}\" style=\"color:#8c2f1e;word-break:break-all\">{$safe($m['link'])}</a></p>" : '';
-
     return <<<HTML
 <!DOCTYPE html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
-<meta name="color-scheme" content="light only"><title>{$safe($m['subject'])}</title>
-<style>@import url('https://fonts.googleapis.com/css2?family=Caveat+Brush&family=Mukta:wght@400;700&display=swap');</style></head>
+<meta name="color-scheme" content="light only"><title>{$safe($m['subject'])}</title></head>
 <body style="margin:0;padding:0;background:#141e2a">
 <div style="display:none;max-height:0;overflow:hidden;color:#141e2a">{$safe($m['preview'])}</div>
 <table role="presentation" width="100%" cellpadding="0" cellspacing="0" bgcolor="#141e2a" style="background:#141e2a"><tr><td align="center" style="padding:24px 12px 32px">
   <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="max-width:600px">
-    <tr><td style="line-height:0"><a href="{$safe($m['page'])}" target="_blank"><img src="cid:haqdara" width="600" alt="Haqdara by Yogiraj Pore" style="display:block;width:100%;height:auto;border:0;border-radius:14px 14px 0 0;$brush;font-size:32px;line-height:1.4;color:#ffd58c"></a></td></tr>
+    <tr><td bgcolor="#230441" style="background:#230441;border-radius:14px 14px 0 0;padding:14px 20px">
+      <table role="presentation" cellpadding="0" cellspacing="0"><tr>
+        <td width="40" valign="middle" style="line-height:0"><a href="https://socialimpression.co/" target="_blank"><img src="https://socialimpression.co/logo-512.png" width="40" height="40" alt="" style="display:block;border:0;border-radius:8px"></a></td>
+        <td valign="middle" style="padding-left:12px;$sans;font-size:16px;line-height:1.3"><a href="https://socialimpression.co/" target="_blank" style="color:#ffffff;text-decoration:none"><b>Social Impression</b> presents</a></td>
+      </tr></table></td></tr>
+    <tr><td style="line-height:0"><a href="{$safe($m['page'])}" target="_blank"><img src="https://socialimpression.co/haqdara-og.jpg" width="600" alt="Haqdara by Yogiraj Pore" style="display:block;width:100%;height:auto;border:0;$brush;font-size:32px;line-height:1.4;color:#ffd58c"></a></td></tr>
     <tr><td height="6" bgcolor="#d9685a" style="background:#d9685a;height:6px;line-height:6px;font-size:0">&nbsp;</td></tr>
     <tr><td bgcolor="#f3cc92" style="background:#f3cc92;padding:36px 30px 32px">
       <h1 style="margin:0 0 18px;$brush;font-size:38px;line-height:1.1;color:#a8321f">{$safe($m['title'])}</h1>
@@ -231,12 +265,12 @@ function mailBody(array $m): string
       </tr></table>
       $buttons
       $link
-      <p style="margin:28px 0 0;$brush;font-size:26px;line-height:1.25;color:#172230">Love,<br>Yogiraj Pore</p>
+      <p style="margin:28px 0 0;$brush;font-size:26px;line-height:1.25;color:#172230">Love from<br>Yogiraj Pore</p>
     </td></tr>
     <tr><td align="center" bgcolor="#43202c" style="background:#43202c;border-radius:0 0 14px 14px;padding:24px 30px">
       <p style="margin:0 0 10px;$sans;font-size:15px;line-height:1.5"><a href="{$safe($m['follow'])}" target="_blank" style="color:#ffd58c;font-weight:bold">Follow Yogiraj Pore on Spotify</a></p>
       <p style="margin:0 0 6px;$sans;font-size:13px;line-height:1.5;color:#ffeccd">{$safe($m['small'])}</p>
-      <p style="margin:0;$sans;font-size:13px;line-height:1.5"><a href="https://socialimpression.co/" target="_blank" style="color:#ffeccd">Social Impression</a></p>
+      <p style="margin:0;$sans;font-size:13px;line-height:1.5;color:#ffeccd">Sent by <a href="https://socialimpression.co/" target="_blank" style="color:#ffeccd">Social Impression</a> for Haqdara</p>
     </td></tr>
   </table>
 </td></tr></table>
@@ -244,21 +278,40 @@ function mailBody(array $m): string
 HTML;
 }
 
-function mailFor(array $lead, string $k, string $id): array
+// $signed: the other person has signed this sender's Haqnama
+function mailFor(array $lead, string $k, string $id, bool $signed = false): array
 {
     // Letters only, so nobody can use the name to send somebody a link or an advert
     $first = trim(mb_substr((string) preg_replace('/[^\p{L}\p{M} ]/u', '', $lead['name']), 0, 24)) ?: 'Hey you';
     $page = env('HAQDARA_PAGE_URL', 'https://socialimpression.co/haqdara');
     $at = releaseTime();
-    $day = (new DateTime("@$at"))->setTimezone(new DateTimeZone('Asia/Kolkata'))->format('j F Y');
+    $day = indiaDate($at, 'j F Y');
     $out = $at && time() >= $at;
     $soon = $at ? $day : 'Very soon';
-    $m = ['page' => $page, 'follow' => httpsLink('HAQDARA_FOLLOW', DEFAULT_FOLLOW)];
+    $full = str_ends_with(strtolower(env('SMTP_USER')), '@socialimpression.co');
+    $m = ['full' => $full, 'page' => $page, 'follow' => httpsLink('HAQDARA_FOLLOW', DEFAULT_FOLLOW)];
 
+    if ($signed) {
+        return $m + [
+            'subject' => 'Your Haqnama is signed',
+            'letter' => 'They signed your Haqnama',
+            'preview' => 'They signed it. It is official now.',
+            'title' => 'They signed it',
+            'lines' => [
+                "$first, the Haqnama you sent has been signed.",
+                'It is official now, at least in this song. Open your private link to see both signatures and share it to your Story.',
+            ],
+            'date' => ['Your secret letter', $out ? 'Ready to open' : ($at ? "Opens on $day" : 'Opens with the song')],
+            'button' => ['Go to Haqdara', "$page#haq"],
+            'small' => 'You got this email because your address was used to seal a Haqnama. If that was not you, you can ignore it.',
+        ];
+    }
     if ($k !== '') {
         $url = "$page#l-$id-$k";
         return $m + [
+            'whatsapp' => ['Send it on WhatsApp', 'https://wa.me/?text=' . rawurlencode("I have dedicated Haqdara to you. Open your Haqnama: $url")], // full design only
             'subject' => 'Your Haqnama is sealed',
+            'letter' => 'Your sealed Haqnama from Haqdara',
             'preview' => 'Here is your private link. Send it to them.',
             'title' => 'Your Haqnama is sealed',
             'lines' => [
@@ -268,13 +321,15 @@ function mailFor(array $lead, string $k, string $id): array
             ],
             'date' => ['Your secret letter', $out ? 'Ready to open' : ($at ? "Opens on $day" : 'Opens with the song')],
             'button' => ['Open your Haqnama', $url],
-            'second' => ['Send it on WhatsApp', 'https://wa.me/?text=' . rawurlencode("I have dedicated Haqdara to you. Open your Haqnama: $url")],
             'link' => $url,
             'small' => 'You got this email because your address was used to seal a Haqnama. If that was not you, you can ignore it.',
         ];
     }
-    return $m + [
+    $presave = $out ? '' : presaveLink();
+    $opens = !$out && presaveTime() > time() ? ['Pre-save opens on ' . indiaDate(presaveTime(), 'l, j F Y') . '.'] : [];
+    return $m + ($presave ? ['second' => ['Pre-save Haqdara', $presave]] : []) + [
         'subject' => 'You are on the Haqdara list',
+        'letter' => 'Your letter from Haqdara',
         'preview' => $out ? 'Haqdara is out now.' : 'You will be among the first to hear it.',
         'title' => 'You are on the list',
         'lines' => $out
@@ -282,6 +337,8 @@ function mailFor(array $lead, string $k, string $id): array
             : [
                 "$first, thank you for being here.",
                 'I wrote a song called Haqdara, and you will be among the first to hear it. I will write to you the day it comes out.',
+                ...$opens,
+                ...($presave ? ['Pre-save is open now. Save it today and it will be in your library the moment it is out.'] : []),
                 'Until then, sign a Haqnama for someone and hide a secret letter behind it.',
             ],
         'date' => ['Haqdara', $out ? 'Out now' : $soon],
@@ -290,35 +347,94 @@ function mailFor(array $lead, string $k, string $id): array
     ];
 }
 
-function sendMail(array $lead, string $k = '', string $id = ''): void
+// False when the mailbox did not take it, so the caller can stop trying others
+function sendMail(array $lead, string $k = '', string $id = ''): bool
 {
-    if (!allowed('mail:' . $lead['email'], MAILS_PER_ADDRESS, 86400) || !allowed('mail:all', MAILS_PER_DAY, 86400)) {
-        note("mail skipped, daily limit, lead {$lead['id']}");
-        return;
+    // Claim the row first, so two visitors at once never send it twice
+    $claim = run('UPDATE leads SET mail_tried_at = ? WHERE id = ? AND mailed = 0 AND mail_tried_at < ?', [time(), $lead['id'], time() - 600]);
+    if ($claim->rowCount() === 0) {
+        return true;
     }
-    $m = mailFor($lead, $k, $id);
+    if (!allowed('mail:' . $lead['email'], MAILS_PER_ADDRESS, 86400)) {
+        note("mail skipped, daily limit for this address, lead {$lead['id']}");
+        return true; // only this address has to wait
+    }
+    if (!post($lead, mailFor($lead, $k, $id))) {
+        return false;
+    }
+    run('UPDATE leads SET mailed = 1 WHERE id = ?', [$lead['id']]);
+    return true;
+}
+
+// Tells senders whose Haqnama was signed. False when the mailbox does not work
+function tellSigned(): bool
+{
+    $rows = run('SELECT h.id AS haqnama, l.* FROM haqnamas h JOIN leads l ON l.id = h.lead_id
+        WHERE h.told = 0 AND h.signed_at > ? AND h.told_tried_at < ? ORDER BY h.told_tried_at, h.signed_at DESC LIMIT 3', [time() - MAIL_RETRY_DAYS * 86400, time() - 600])->fetchAll();
+    foreach ($rows as $row) {
+        $claim = run('UPDATE haqnamas SET told_tried_at = ? WHERE id = ? AND told = 0 AND told_tried_at < ?', [time(), $row['haqnama'], time() - 600]);
+        if ($claim->rowCount() === 0) {
+            continue;
+        }
+        if (!post($row, mailFor($row, '', '', true))) {
+            return false;
+        }
+        run('UPDATE haqnamas SET told = 1 WHERE id = ?', [$row['haqnama']]);
+    }
+    return true;
+}
+
+// Our own domain sends the full design. A free Gmail address sends two emails, because Gmail puts HTML from it in
+// spam but plain text in the inbox (tested 26 Dec 2026): a text one that says where to look, then the full design
+function post(array $lead, array $m): bool
+{
+    if ($m['full']) {
+        return deliverMail($lead, $m, $m['subject'], true);
+    }
+    $text = $m;
+    $text['lines'][] = "I have also sent you the full letter with pictures. It is called \"{$m['letter']}\". If you do not see it, open your spam folder, open the letter and press \"Not spam\".";
+    if (!deliverMail($lead, $text, $m['subject'], false)) {
+        return false;
+    }
+    deliverMail($lead, $m, $m['letter'], true); // the text email already has everything, so this one is not retried later
+    return true;
+}
+
+function deliverMail(array $lead, array $m, string $subject, bool $html): bool
+{
+    $kind = $html ? 'full' : 'text';
+    if (!allowed('mail:all', MAILS_PER_DAY, 86400)) {
+        note("mail skipped, daily limit, lead {$lead['id']}");
+        return false;
+    }
+    $body = implode("\n\n", $m['lines']) . "\n\n{$m['date'][0]}: {$m['date'][1]}\n\n"
+        . "{$m['button'][0]}: {$m['button'][1]}\n\n" . (isset($m['second']) ? "{$m['second'][0]}: {$m['second'][1]}\n\n" : '')
+        . "Love from\nYogiraj Pore\n\nSocial Impression presents Haqdara\n{$m['small']}";
     for ($try = 1; $try <= 2; $try++) {
         try {
-            $mail = leadMailer('Haqdara by Yogiraj Pore');
+            $mail = leadMailer('Haqdara | Social Impression');
             $mail->addAddress($lead['email']);
-            $mail->Subject = $m['subject'];
-            $mail->isHTML(true);
-            $mail->addEmbeddedImage(__DIR__ . '/haqdara-og.jpg', 'haqdara', 'haqdara.jpg');
-            $mail->Body = mailBody($m);
-            $mail->AltBody = $m['title'] . "\n\n" . implode("\n\n", $m['lines']) . "\n\n{$m['date'][0]}: {$m['date'][1]}\n\n"
-                . "{$m['button'][0]}: {$m['button'][1]}\n\nLove,\nYogiraj Pore\n\n{$m['small']}";
+            $mail->Subject = $subject;
+            if ($html) {
+                $mail->addCustomHeader('List-Unsubscribe', "<mailto:{$mail->From}?subject=Unsubscribe>");
+                $mail->isHTML(true);
+                $mail->Body = mailBody($m);
+                $mail->AltBody = $body;
+            } else {
+                $mail->Body = $body;
+            }
             $mail->send();
-            run('UPDATE leads SET mailed = 1 WHERE id = ?', [$lead['id']]);
-            note("mail ok, lead {$lead['id']}");
-            return;
+            note("mail ok ($kind), lead {$lead['id']}");
+            return true;
         } catch (Throwable $e) {
             // PHPMailer can quote the address in its message, so mask it
-            note("mail FAILED, lead {$lead['id']}, try $try: " . preg_replace('/\S+@\S+/', '<address>', text($e->getMessage(), 160)));
+            note("mail FAILED ($kind), lead {$lead['id']}, try $try: " . preg_replace('/\S+@\S+/', '<address>', text($e->getMessage(), 160)));
             if ($try === 1) {
                 sleep(2);
             }
         }
     }
+    return false;
 }
 
 function alertTeam(array $lead): void
@@ -341,17 +457,26 @@ function saveLead(string $source, string $name, string $email, string $phone): a
     return ['id' => (int) db()->lastInsertId()] + $lead;
 }
 
-// Background work after a form: this lead, then a few older ones Supabase did not get earlier
+// Background work after a form: this lead, then a few older ones whose email or Supabase row failed earlier
 function deliver(?array $lead, string $k = '', string $id = ''): void
 {
     try {
+        $mailWorks = true;
         if ($lead) {
             sendToSupabase($lead);
-            sendMail($lead, $k, $id);
+            $mailWorks = sendMail($lead, $k, $id);
             alertTeam($lead);
         }
         foreach (run('SELECT * FROM leads WHERE in_sheet = 0 AND tried_at < ? ORDER BY tried_at LIMIT 3', [time() - 120])->fetchAll() as $old) {
             sendToSupabase($old);
+        }
+        // Only the list email: a Haqnama email needs the private link, which is never stored
+        $unsent = $mailWorks && tellSigned() ? run('SELECT * FROM leads WHERE mailed = 0 AND source = ? AND created_at > ? AND mail_tried_at < ? ORDER BY mail_tried_at, id LIMIT 3',
+            ['Haqdara - Email list', time() - MAIL_RETRY_DAYS * 86400, time() - 600])->fetchAll() : [];
+        foreach ($unsent as $old) {
+            if (!sendMail($old)) {
+                break;
+            }
         }
         run('DELETE FROM hits WHERE at < ?', [time() - 86400]);
     } catch (Throwable $e) {
@@ -381,7 +506,8 @@ try {
             reply([
                 'ok' => true,
                 'release' => $at * 1000,
-                'presave' => httpsLink('HAQDARA_PRESAVE'),
+                'presaveAt' => presaveTime() * 1000,
+                'presave' => presaveLink(),
                 'listen' => httpsLink('HAQDARA_LISTEN'),
                 'follow' => httpsLink('HAQDARA_FOLLOW', DEFAULT_FOLLOW),
             ]);
@@ -419,7 +545,9 @@ try {
         if ($done->rowCount() === 0) {
             reply(['error' => run('SELECT 1 FROM haqnamas WHERE id = ?', [$b['id']])->fetchColumn() ? 'signed' : 'none']);
         }
-        reply(['ok' => true]);
+        release(['ok' => true]);
+        deliver(null);
+        exit;
     }
 
     if (!empty($b['website'])) {
@@ -441,8 +569,8 @@ try {
         }
         $id = bin2hex(random_bytes(16));
         db()->beginTransaction();
-        run('INSERT INTO haqnamas (id, deed, note, sealed_at) VALUES (?, ?, ?, ?)', [$id, $b['deed'], $b['note'], time()]);
         $lead = saveLead('Haqdara - Haqnama', $name, $email, $phone);
+        run('INSERT INTO haqnamas (id, deed, note, sealed_at, lead_id) VALUES (?, ?, ?, ?, ?)', [$id, $b['deed'], $b['note'], time(), $lead['id']]);
         db()->commit();
         release(['ok' => true, 'id' => $id]);
         deliver($lead, $b['k'], $id);

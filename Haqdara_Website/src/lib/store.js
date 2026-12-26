@@ -8,6 +8,7 @@ const API = import.meta.env.VITE_HAQDARA_API || import.meta.env.VITE_SHEET_URL |
 export const PREVIEW = !API // nothing is saved until a backend is connected
 const DEFAULTS = {
   release: Date.parse('2027-01-29T00:00:00+05:30'),
+  presaveAt: Date.parse('2027-01-04T00:00:00+05:30'),
   presave: '',
   listen: '',
   follow: 'https://open.spotify.com/artist/0LkRQvoXzFq9vtfY2kPjXH',
@@ -33,7 +34,7 @@ export function useSettings() {
     if (PREVIEW) return
     api().then(r => {
       if (!r.ok) return
-      const next = { release: Number(r.release) || 0, presave: web(r.presave), listen: web(r.listen), follow: web(r.follow) || DEFAULTS.follow }
+      const next = { release: Number(r.release) || 0, presaveAt: Number(r.presaveAt) || 0, presave: web(r.presave), listen: web(r.listen), follow: web(r.follow) || DEFAULTS.follow }
       set(next); remember('hq_set', next)
     }).catch(() => {})
   }, [])

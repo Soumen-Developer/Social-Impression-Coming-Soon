@@ -11,6 +11,7 @@ const TABS = {
 };
 const DEFAULTS = [
   ['Release date', new Date('2027-01-29T00:00:00+05:30'), 'The countdown ends and letters unlock at midnight, India time'],
+  ['Pre-save date', new Date('2027-01-04T00:00:00+05:30'), 'The pre-save link is shown from midnight on this day, India time'],
   ['Pre-save link', '', 'Before release: where "Save our song" goes. Must start with https://'],
   ['Listen link', '', 'From release day: where "Save our song" and "Abhi suno" go'],
   ['Spotify profile', 'https://open.spotify.com/artist/0LkRQvoXzFq9vtfY2kPjXH', 'Shows the "Follow on Spotify" button']
@@ -28,7 +29,7 @@ function setup() {
   const have = rows(set).map(r => r[0]);
   DEFAULTS.filter(d => have.indexOf(d[0]) < 0).forEach(d => set.appendRow(d));
   set.getRange('B2:B').setHorizontalAlignment('left');
-  set.getRange(rows(set).map(r => r[0]).indexOf('Release date') + 2, 2).setNumberFormat('d mmmm yyyy');
+  ['Release date', 'Pre-save date'].forEach(d => set.getRange(rows(set).map(r => r[0]).indexOf(d) + 2, 2).setNumberFormat('d mmmm yyyy'));
   set.setColumnWidth(1, 150).setColumnWidth(2, 330).setColumnWidth(3, 460);
   const mail = book.getSheetByName('Emails');
   mail.setColumnWidth(1, 160).setColumnWidth(2, 280).setColumnWidth(3, 200);
@@ -50,8 +51,8 @@ function locked(s, max) { return typeof s === 'string' && s.length > 20 && s.len
 function settings() {
   const s = {};
   rows(tab('Settings')).forEach(r => { s[r[0]] = r[1]; });
-  const d = s['Release date'], link = v => /^https:\/\/[^\s"<>]+$/.test(String(v || '').trim()) ? String(v).trim() : '';
-  return { release: d instanceof Date ? d.getTime() : 0, presave: link(s['Pre-save link']), listen: link(s['Listen link']), follow: link(s['Spotify profile']) };
+  const time = v => v instanceof Date ? v.getTime() : 0, opens = time(s['Pre-save date']), link = v => /^https:\/\/[^\s"<>]+$/.test(String(v || '').trim()) ? String(v).trim() : '';
+  return { release: time(s['Release date']), presaveAt: opens, presave: Date.now() >= opens ? link(s['Pre-save link']) : '', listen: link(s['Listen link']), follow: link(s['Spotify profile']) };
 }
 function find(id) {
   if (!/^[0-9a-f]{32}$/.test(id || '')) return 0;

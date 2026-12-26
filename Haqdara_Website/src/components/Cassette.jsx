@@ -1,9 +1,9 @@
 import { usePage } from '../lib/page.js'
 import { useNow } from '../lib/store.js'
-import { dateText } from '../lib/util.js'
+import { dateText, dayText } from '../lib/util.js'
 
 export default function Cassette() {
-  const { settings: { release } } = usePage(), left = release - useNow(), run = release && left > 0, out = release && !run
+  const { settings: { release, presaveAt } } = usePage(), now = useNow(), left = release - now, run = release && left > 0, out = release && !run
   const s = Math.floor(left / 1e3), two = n => String(n).padStart(2, '0')
   // tape moves from one spool to the other over the last 45 days
   const p = out ? 1 : run ? Math.min(1, Math.max(.04, 1 - left / (45 * 864e5))) : .1
@@ -25,6 +25,7 @@ export default function Cassette() {
         <div className="foot" />
       </div>
       <p id="when">{run ? dateText(release) + ' ko aa raha hai' : ''}</p>
+      {run && presaveAt > now && <p id="presave">Pre-save {dayText(presaveAt)} se</p>}
     </>
   )
 }
