@@ -4,7 +4,7 @@ import { usePage } from '../lib/page.js'
 import { api, PREVIEW } from '../lib/store.js'
 import { drawStoryCard } from '../lib/painter.js'
 import { savePicture, sharePicture } from '../lib/share.js'
-import { ease, goTo, isEmail, still } from '../lib/util.js'
+import { dayText, ease, goTo, isEmail, still } from '../lib/util.js'
 import Ink from './Ink.jsx'
 
 export default function Letter() {
@@ -63,7 +63,8 @@ function Joined({ presave }) {
   }, [me, them, photo, art, title, settings])
   return (
     <motion.div className="done" ref={top} tabIndex={-1} initial={{ opacity: 0, y: 24 }} animate={{ opacity: 1, y: 0 }} transition={{ duration: .6, ease: [.23, 1, .32, 1] }}>
-      <p>{me.trim() ? me.trim() + ', you' : 'You'} are on the list. I will email you when the song is out{presave ? '.' : ', and when pre-save opens.'}</p>
+      <p>{me.trim() ? me.trim() + ', you' : 'You'} are on the list. I will email you when the song is out{presave ? '.' : `, and when pre-save opens${settings.presaveAt > Date.now() ? ' on ' + dayText(settings.presaveAt) : ''}.`}</p>
+      {!PREVIEW && <small>I have just emailed you. The full letter with pictures may land in spam: open it there and press "Not spam".</small>}
       {presave && <a className="btn" href={presave} target="_blank" rel="noopener">Pre-save on Spotify</a>}
       <a className="btn alt" href={settings.follow} target="_blank" rel="noopener">Follow me on Spotify</a>
       <label htmlFor="whom"><span>Who do you want to dedicate this song to?</span><input id="whom" maxLength={24} autoComplete="off" placeholder="Their name" value={them} onChange={e => setThem(e.target.value)} /><small>This name goes on your card and on your Haqnama. I never see it.</small></label>

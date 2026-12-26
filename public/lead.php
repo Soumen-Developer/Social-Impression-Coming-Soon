@@ -85,6 +85,8 @@ function leadMailer(string $senderName): PHPMailer
     $mail->CharSet = PHPMailer::CHARSET_UTF8;
     $mail->Encoding = PHPMailer::ENCODING_QUOTED_PRINTABLE;
     $mail->setFrom($from, $senderName);
+    $mail->MessageID = '<' . bin2hex(random_bytes(16)) . strrchr($from, '@') . '>'; // same domain as the sender
+    $mail->XMailer = ' '; // leaves the header out: script names count against us in spam filters
     return $mail;
 }
 

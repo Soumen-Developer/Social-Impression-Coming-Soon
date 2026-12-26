@@ -52,7 +52,9 @@ This repository holds the **Social Impression** coming-soon/waitlist application
 ### Haqdara backend (`public/haqdara.php`)
 - `GET` settings, `GET ?l=<id>`, `POST do:seal`, `POST do:sign`, `POST {email,name}`. Same request format as `Haqdara_Website/sheet/Code.gs`, which stays for standalone use only (no Haqnama leads, no emails).
 - SQLite plus `log.txt` in `haqdara-data/`, one level above the web root (`HAQDARA_DATA_DIR` overrides). Never put it inside `public_html`: `rsync --delete` would remove it.
-- After replying, it saves the lead in Supabase through `lead.php` (retried on later posts), sends the themed email through the shared `SMTP_*` mailbox, then a "New lead" email to `LEAD_ALERT_TO` (default `SMTP_USER`).
+- After replying, it saves the lead in Supabase through `lead.php` (retried on later posts), sends the themed email through the shared `SMTP_*` mailbox, then a "New lead" email to `LEAD_ALERT_TO` (default `SMTP_USER`). Senders also get an email when their Haqnama is signed (`haqnamas.lead_id`). Failed list and signed emails are retried for 30 days on later posts; a failed Haqnama link email cannot be, because `k` is not stored.
+- Emails sent from a free mailbox (`SMTP_USER` not `@socialimpression.co`) go out twice: a plain text one that reaches the inbox and points to spam, then the full HTML design, which Gmail puts in spam (tested 26 Dec 2026). Our own domain sends only the full design. `submit_contact.php` does the same.
+- `HAQDARA_PRESAVE_AT` (default 4 January 2027) hides `HAQDARA_PRESAVE` until that moment. The song date is separate (`HAQDARA_RELEASE`, 29 January 2027).
 - `SUPABASE_KEY` is the publishable key. RLS lets it insert into `leads` and nothing else, so never add a read policy for `anon`. Never put the secret key or JWT secret in this public repo.
 - **Privacy rules**: the link key `k` is used only to build the sender's email and must never be stored or logged. The other person's name and the letter must never reach Supabase. The letter is returned only after `HAQDARA_RELEASE`.
 
@@ -127,7 +129,7 @@ Do **not** violate these invariants when editing styles or components:
 
 - **Leads**: Supabase is live for Haqdara, the waitlist (server-only `submit_contact.php` uses `lead.php`) and discovery calls since 25 Dec 2026. If `lead.php` is ever removed, restore the old `submit_contact.php` first.
 - **Technical Debt & Hardening Backlog (for future tasks)**:
-  1. **Public repo `.env.production` audit**: The repo is public (`private: false`), and tracked `.env.production` currently contains `SMTP_*` keys alongside `VITE_*` keys. Audit `.env.production` and keep all sensitive credentials strictly in Hostinger `public_html/.env` (consider rotating any exposed values and trimming non-`VITE_` keys from `.env.production`).
+  1. **Mail secrets**: `SMTP_*` belongs only in Hostinger `public_html/.env`, never in `.env.production` (this repo is public).
   2. **Legacy unused code**: `src/components/Waitlist/WaitlistForm.tsx` / `WaitlistForm.css` and Vite starter classes in `src/App.css` (`.logo`, `.card`, `.read-the-docs`) are unused; remove only when explicitly requested.
   3. **Local clutter**: Keep `firebase-debug.log` untracked/removed locally; do not commit `hostinger_deploy_bundle/`.
   4. **Standalone `Haqdara_Website` parity**: `Haqdara_Website/public/` assets (`favicon.svg`, `apple-touch-icon.png`, `og-image.jpg`) are unused in the embedded host build (root `public/` provides site metadata/icons). If `Haqdara_Website` ever needs independent `npm run build` in CI, install its dependencies separately.
