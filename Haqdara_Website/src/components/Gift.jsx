@@ -71,7 +71,7 @@ function Opened({ gift, section }) {
 }
 
 function Envelope({ gift: { d, id, k, mine } }) {
-  const { settings: { release, listen }, setSettings } = usePage(), left = release - useNow(), run = release && left > 0, out = release && !run
+  const { settings: { release, listen, presave }, setSettings } = usePage(), left = release - useNow(), run = release && left > 0, out = release && !run
   const [breaking, setBreaking] = useState(false), [letter, setLetter] = useState(null), [sub, setSub] = useState(''), text = useRef(null)
   useEffect(() => { if (letter != null) text.current.focus({ preventScroll: true }) }, [letter])
   const s = Math.floor(left / 1e3), two = n => String(n).padStart(2, '0')
@@ -87,7 +87,7 @@ function Envelope({ gift: { d, id, k, mine } }) {
     <>
       <h2>{mine ? 'What you wrote' : 'What ' + d.from + ' wrote'}</h2>
       <div className="note" ref={text} tabIndex={-1}>{letter}</div>
-      {listen && <a className="btn go" href={listen} target="_blank" rel="noopener">Save our song</a>}
+      {(listen || presave) && <a className="btn go" href={listen || presave} target="_blank" rel="noopener">Save our song</a>}
     </>
   )
   return (

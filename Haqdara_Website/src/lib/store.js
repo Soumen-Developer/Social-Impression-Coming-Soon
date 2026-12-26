@@ -7,12 +7,13 @@ import { recall, remember } from './util.js'
 const API = import.meta.env.VITE_HAQDARA_API || import.meta.env.VITE_SHEET_URL || ''
 export const PREVIEW = !API // nothing is saved until a backend is connected
 const DEFAULTS = {
-  release: Date.parse('2027-01-29T00:00:00+05:30'),
+  release: Date.parse('2027-01-04T00:00:00+05:30'),
   presaveAt: Date.parse('2027-01-04T00:00:00+05:30'),
   presave: '',
   listen: '',
   follow: 'https://open.spotify.com/artist/0LkRQvoXzFq9vtfY2kPjXH',
 }
+const KEEP = 'hq_set_jan4' // renamed when the dates change, so nobody sees an old one from their last visit
 const web = u => (typeof u === 'string' && /^https:\/\/[^\s"<>]+$/.test(u) ? u : '')
 
 const box = {} // preview only: letters live in the page until it is closed
@@ -29,20 +30,26 @@ export async function api(id, body) {
 }
 
 export function useSettings() {
-  const [s, set] = useState(() => ({ ...DEFAULTS, ...(PREVIEW ? {} : recall('hq_set', {})) }))
+  const [s, set] = useState(() => ({ ...DEFAULTS, ...(PREVIEW ? {} : recall(KEEP, {})) }))
   useEffect(() => {
     if (PREVIEW) return
     api().then(r => {
       if (!r.ok) return
       const next = { release: Number(r.release) || 0, presaveAt: Number(r.presaveAt) || 0, presave: web(r.presave), listen: web(r.listen), follow: web(r.follow) || DEFAULTS.follow }
-      set(next); remember('hq_set', next)
+      set(next); remember(KEEP, next)
     }).catch(() => {})
   }, [])
   return [s, set]
 }
 
-export function useNow(every = 1000) {
+// ticks right after each whole second, so a countdown never skips one
+export function useNow() {
   const [now, set] = useState(Date.now)
-  useEffect(() => { const t = setInterval(() => set(Date.now()), every); return () => clearInterval(t) }, [every])
+  useEffect(() => {
+    let t
+    const tick = () => { set(Date.now()); t = setTimeout(tick, 1005 - Date.now() % 1000) }
+    t = setTimeout(tick, 1005 - Date.now() % 1000)
+    return () => clearTimeout(t)
+  }, [])
   return now
 }

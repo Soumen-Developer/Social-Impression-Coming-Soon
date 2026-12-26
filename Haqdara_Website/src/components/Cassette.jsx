@@ -1,6 +1,6 @@
 import { usePage } from '../lib/page.js'
 import { useNow } from '../lib/store.js'
-import { dateText, dayText } from '../lib/util.js'
+import { dayText } from '../lib/util.js'
 
 export default function Cassette() {
   const { settings: { release, presaveAt } } = usePage(), now = useNow(), left = release - now, run = release && left > 0, out = release && !run
@@ -14,7 +14,7 @@ export default function Cassette() {
           <p className="t">Ek gaana, tumhare naam</p>
           {run ? (
             <div className="count" role="timer">
-              {[[Math.floor(s / 86400), 'din'], [two(Math.floor(s / 3600) % 24), 'ghante'], [two(Math.floor(s / 60) % 60), 'minute'], [two(s % 60), 'second']].map(([n, name]) => <div key={name}><b>{n}</b><span>{name}</span></div>)}
+              {[[two(Math.floor(s / 86400)), 'din'], [two(Math.floor(s / 3600) % 24), 'ghante'], [two(Math.floor(s / 60) % 60), 'minute'], [two(s % 60), 'second']].map(([n, name]) => <div key={name}><b>{n}</b><span>{name}</span></div>)}
             </div>
           ) : <p className="big">{out ? 'Gaana aa gaya' : 'Jaldi aa raha hai'}</p>}
         </div>
@@ -24,8 +24,8 @@ export default function Cassette() {
         </div>
         <div className="foot" />
       </div>
-      <p id="when">{run ? dateText(release) + ' ko aa raha hai' : ''}</p>
-      {run && presaveAt > now && <p id="presave">Pre-save {dayText(presaveAt)} se</p>}
+      <p id="when">{run ? dayText(release) + ' ko aa raha hai' : ''}</p>
+      {run && presaveAt > now && presaveAt < release && <p id="presave">Pre-save {dayText(presaveAt)} se</p>}
     </>
   )
 }

@@ -10,7 +10,7 @@ const TABS = {
   Haqnamas: ['When sealed', 'Id', 'Haqnama (locked)', 'Letter (locked)', 'Their signature (locked)', 'When signed']
 };
 const DEFAULTS = [
-  ['Release date', new Date('2027-01-29T00:00:00+05:30'), 'The countdown ends and letters unlock at midnight, India time'],
+  ['Release date', new Date('2027-01-04T00:00:00+05:30'), 'The countdown ends and letters unlock at midnight, India time'],
   ['Pre-save date', new Date('2027-01-04T00:00:00+05:30'), 'The pre-save link is shown from midnight on this day, India time'],
   ['Pre-save link', '', 'Before release: where "Save our song" goes. Must start with https://'],
   ['Listen link', '', 'From release day: where "Save our song" and "Abhi suno" go'],

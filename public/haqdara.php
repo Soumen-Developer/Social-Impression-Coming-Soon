@@ -14,7 +14,7 @@
  * Data lives in SQLite, one level above the web root, so it is not reachable by URL and deploys never delete it.
  *
  * Server .env: SMTP_* and SUPABASE_* are described in lead.php. All of these are optional:
- *   HAQDARA_RELEASE    e.g. 2027-01-29T00:00:00+05:30. Letters open from this moment
+ *   HAQDARA_RELEASE    e.g. 2027-01-04T00:00:00+05:30. Letters open from this moment
  *   HAQDARA_PRESAVE_AT e.g. 2027-01-04T00:00:00+05:30. The pre-save link is shown from this moment
  *   HAQDARA_PRESAVE, HAQDARA_LISTEN, HAQDARA_FOLLOW    https links
  *   HAQDARA_DATA_DIR   absolute folder for the database (default: ../haqdara-data)
@@ -146,7 +146,7 @@ function httpsLink(string $key, string $default = ''): string
 
 function releaseTime(): int
 {
-    $at = strtotime(env('HAQDARA_RELEASE', '2027-01-29T00:00:00+05:30'));
+    $at = strtotime(env('HAQDARA_RELEASE', '2027-01-04T00:00:00+05:30'));
     return $at === false ? 0 : $at;
 }
 
@@ -285,7 +285,7 @@ function mailFor(array $lead, string $k, string $id, bool $signed = false): arra
     $first = trim(mb_substr((string) preg_replace('/[^\p{L}\p{M} ]/u', '', $lead['name']), 0, 24)) ?: 'Hey you';
     $page = env('HAQDARA_PAGE_URL', 'https://socialimpression.co/haqdara');
     $at = releaseTime();
-    $day = indiaDate($at, 'j F Y');
+    $day = indiaDate($at, 'l, j F Y');
     $out = $at && time() >= $at;
     $soon = $at ? $day : 'Very soon';
     $full = str_ends_with(strtolower(env('SMTP_USER')), '@socialimpression.co');
@@ -326,7 +326,7 @@ function mailFor(array $lead, string $k, string $id, bool $signed = false): arra
         ];
     }
     $presave = $out ? '' : presaveLink();
-    $opens = !$out && presaveTime() > time() ? ['Pre-save opens on ' . indiaDate(presaveTime(), 'l, j F Y') . '.'] : [];
+    $opens = !$out && presaveTime() > time() && presaveTime() < $at ? ['Pre-save opens on ' . indiaDate(presaveTime(), 'l, j F Y') . '.'] : [];
     return $m + ($presave ? ['second' => ['Pre-save Haqdara', $presave]] : []) + [
         'subject' => 'You are on the Haqdara list',
         'letter' => 'Your letter from Haqdara',
@@ -342,7 +342,7 @@ function mailFor(array $lead, string $k, string $id, bool $signed = false): arra
                 'Until then, sign a Haqnama for someone and hide a secret letter behind it.',
             ],
         'date' => ['Haqdara', $out ? 'Out now' : $soon],
-        'button' => $out ? ['Hear Haqdara', httpsLink('HAQDARA_LISTEN') ?: $page] : ['Sign a Haqnama', "$page#haq"],
+        'button' => $out ? ['Hear Haqdara', httpsLink('HAQDARA_LISTEN') ?: (presaveLink() ?: $page)] : ['Sign a Haqnama', "$page#haq"],
         'small' => 'You got this email because your address was added to the Haqdara list. To be removed, reply to this email.',
     ];
 }
